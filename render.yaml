@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: squadron-td
+    runtime: docker
+    region: oregon
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: PORT
+        value: 3000
+      - key: HOST
+        value: 0.0.0.0
+    healthCheckPath: /health

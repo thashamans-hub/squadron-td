@@ -1,0 +1,9 @@
+node_modules
+.git
+*.zip
+*.png
+*.jpg
+REQUIREMENTS.md
+MEGA_PLAN.md
+CHANGELOG.md
+README.md

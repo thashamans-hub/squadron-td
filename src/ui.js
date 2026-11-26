@@ -1,0 +1,653 @@
+/* ============================================================
+   Squadron Tower Defense - interface layer
+   ============================================================ */
+import { BUILDERS, WAVES, SENDS, ECON, DAMAGE_TYPES, ARMOR_TYPES, getBuilder,
+         MUTATORS, TARGETING_MODES, DIFFICULTIES } from './data.js';
+import { Game, Phase, GRID } from './engine.js';
+import { render, renderEnemy, getView } from './render.js';
+import { Audio } from './audio.js';
+import { MPClient } from './mp-client.js';
+import { MAP_META, PATCH_NOTES, GAME_VARIANTS, HOW_TO_PLAY } from './official.js';
+
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const fmt=n=>Math.floor(n).toLocaleString();
+
+export const UI={
+  game:null,
+  builderId:'ghost',
+  opts:{waves:1,builderMode:'select',mode:'arcade',difficulty:'normal',practice:false,flag:'none',race:'Random'},
+  mutators:new Set(),
+  muted:false,
+  gameSpeed:1,
+  mp:null,
+  mpMode:false,
+  mpJoined:false,
+  mpEntered:false,
+  selectedTower:null,
+  raf:null,
+  last:0,
+  toastTimer:null,
+
+  init(){
+    this.buildBuilderList();
+    this.buildMutatorRow();
+    this.selectBuilder('ghost');
+    this.bindSelectOptions();
+    this.bindHudButtons();
+    this.bindProButtons();
+    this.bindKeys();
+    $('#startBtn').onclick=()=>this.startGame();
+    $('#mpBtn').onclick=()=>this.openMP();
+    $('#patchBtn').onclick=()=>this.showPatchNotes(true);
+    $('#closePatch').onclick=()=>this.showPatchNotes(false);
+    $('#raceSelect').onchange=e=>{ this.opts.race=e.target.value; };
+    $('#mpJoin').onclick=()=>this.joinMP();
+    $('#mpShare').onclick=()=>this.copyInvite();
+    $('#mpReady').onclick=()=>this.mp?.ready(!this.mpReadyOn);
+    $('#mpStart').onclick=()=>this.mp?.start();
+    $('#mpLeave').onclick=()=>this.leaveMP();
+    $('#againBtn').onclick=()=>this.startGame();
+    $('#menuBtn').onclick=()=>this.toMenu();
+    $('#resumeBtn').onclick=()=>this.togglePause(false);
+    $('#quitBtn').onclick=()=>this.toMenu();
+    $('#helpBtn').onclick=()=>this.showHelp(true);
+    $('#closeHelp').onclick=()=>this.showHelp(false);
+    this.loop=this.loop.bind(this);
+    requestAnimationFrame(this.loop);
+    if(new URLSearchParams(location.search).has('room')) this.openMP();
+  },
+
+  /* ---------------- builder select ---------------- */
+  buildBuilderList(){
+    const list=$('#builderList'); list.innerHTML='';
+    BUILDERS.forEach(b=>{
+      const el=document.createElement('div');
+      el.className='bld-icon'+(b.id===this.builderId?' active':'');
+      el.dataset.id=b.id;
+      el.style.color=b.color;
+      el.innerHTML=`<span class="glyph">${b.glyph}</span><span class="nm">${b.name.slice(0,7)}</span>`;
+      el.onclick=()=>this.selectBuilder(b.id);
+      list.appendChild(el);
+    });
+  },
+
+  buildMutatorRow(){
+    const row=$('#mutatorRow'); row.innerHTML='';
+    MUTATORS.forEach(m=>{
+      const el=document.createElement('button');
+      el.className='mut-btn'+(m.id==='none'?' active':'');
+      el.dataset.id=m.id;
+      el.innerHTML=`<span class="mg">${m.glyph}</span>${m.name}`;
+      el.title=`${m.name}: ${m.desc}`;
+      el.onclick=()=>{
+        if(el.classList.contains('locked')) return;
+        if(m.id==='none'){ this.mutators.clear(); }
+        else if(this.mutators.has(m.id)) this.mutators.delete(m.id);
+        else {
+          const active=this.mutators.size;
+          if(active>=3){ this.toast('Maximum 3 mutators.'); return; }
+          this.mutators.add(m.id);
+        }
+        this.syncMutatorRow();
+        Audio.play('click');
+      };
+      row.appendChild(el);
+    });
+    this.syncMutatorRow();
+  },
+
+  syncMutatorRow(){
+    $$('.mut-btn').forEach(el=>{
+      const id=el.dataset.id;
+      const active=id==='none'?this.mutators.size===0:this.mutators.has(id);
+      el.classList.toggle('active',active);
+      const cost=MUTATORS.find(m=>m.id===id).cost;
+      el.classList.toggle('locked',!active&&this.mutators.size>=3&&cost>0);
+    });
+  },
+
+  selectBuilder(id){
+    this.builderId=id;
+    $$('.bld-icon').forEach(e=>e.classList.toggle('active',e.dataset.id===id));
+    const b=getBuilder(id);
+    $('#builderName').textContent=b.name;
+    $('#builderName').style.color=b.color;
+    $('#builderPassive').textContent=b.passive;
+    $('#builderPortrait').textContent=b.glyph;
+    $('#builderPortrait').style.color=b.color;
+    $('#builderFlavor').textContent=b.flavor;
+    const grid=$('#towerGrid'); grid.innerHTML='';
+    b.towers.forEach((t,i)=>{
+      const card=document.createElement('div');
+      card.className='tcard';
+      card.innerHTML=`<span class="tier-tag">T${t.tier}</span>
+        <div class="ticon" style="color:${t.color}">${t.glyph}</div>
+        <div class="tinfo">
+          <div class="tname">${t.name}</div>
+          <div class="tup">↳ ${t.up}</div>
+          <div class="tstats">${t.dmg[0]}-${t.dmg[1]} dmg · ${t.hp} hp · ${t.cost}m</div>
+        </div>`;
+      card.onmouseenter=()=>this.inspectTower(t,i);
+      card.onclick=()=>this.inspectTower(t,i);
+      grid.appendChild(card);
+    });
+    this.inspectTower(b.towers[5],5);
+  },
+
+  inspectTower(t,tier){
+    const ab=t.ability;
+    $('#inspectPanel').innerHTML=`
+      <h3 style="color:${t.color}">${t.name} <small style="color:var(--gold)">→ ${t.up}</small></h3>
+      <div class="desc">Tier ${t.tier} blueprint. Sourced from the Squadron TD community wiki.</div>
+      <div class="row"><span>Cost / Upgrade</span><span>${t.cost}m / ${t.upCost}m</span></div>
+      <div class="row"><span>Health</span><span>${t.hp} → ${t.upHp}</span></div>
+      <div class="row"><span>Damage</span><span>${t.dmg[0]}-${t.dmg[1]} → ${t.upDmg[0]}-${t.upDmg[1]}</span></div>
+      <div class="row"><span>Attack speed</span><span>${t.as.toFixed(2)}/s</span></div>
+      <div class="row"><span>Range</span><span>${t.upRange||t.range}</span></div>
+      <div class="row"><span>Damage type</span><span style="color:${DAMAGE_TYPES[t.dmgType].color}">${t.dmgType}</span></div>
+      <div class="row"><span>Armor type</span><span style="color:${ARMOR_TYPES[t.armor].color}">${t.armor}</span></div>
+      <div class="row"><span>Supply</span><span>${t.supply}</span></div>
+      ${ab?`<div class="ability"><b>${ab.name}</b>${ab.desc}${t.upgradeAbility&&t.upgradeAbility.name!==ab.name?`<br><br><b>${t.upgradeAbility.name} (upgrade)</b>${t.upgradeAbility.desc}`:''}</div>`:''}
+    `;
+  },
+
+  bindSelectOptions(){
+    $$('.opt-btn').forEach(btn=>{
+      btn.onclick=()=>{
+        const group=$$('.opt-btn[data-opt="'+btn.dataset.opt+'"]');
+        group.forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        this.opts[btn.dataset.opt]=btn.dataset.val;
+        this.opts.practice=this.opts.mode==='practice';
+      };
+    });
+  },
+
+  showPatchNotes(on){
+    if(on){
+      $('#patchContent').innerHTML=`<p>Map: ${MAP_META.name} · version v${MAP_META.version.major}.${MAP_META.version.minor} · ${MAP_META.author.name} · ${MAP_META.maxPlayers} players · archive ${MAP_META.version.archiveFilename}</p>`+
+        PATCH_NOTES.map(p=>`<h3>Version ${p.version} — ${p.date}</h3>`+p.items.map(i=>`<div>${i}</div>`).join('')).join('')+
+        `<h3>Official game variants</h3>`+GAME_VARIANTS.map(v=>`<div>${v.name} — ${v.desc}</div>`).join('')+
+        `<h3>How to play (verbatim)</h3>`+HOW_TO_PLAY.basic.concat(HOW_TO_PLAY.win,HOW_TO_PLAY.advanced).map(i=>`<div>${i}</div>`).join('');
+    }
+    $('#patchScreen').classList.toggle('hidden',!on);
+  },
+
+  /* ---------------- multiplayer ---------------- */
+  openMP(){
+    const sel=$('#mpBuilder');
+    if(!sel.options.length) BUILDERS.forEach(b=>{
+      const o=document.createElement('option'); o.value=b.id; o.textContent=b.name; sel.appendChild(o);
+    });
+    sel.value=this.builderId;
+    const params=new URLSearchParams(location.search);
+    const room=(params.get('room')||localStorage.getItem('sqtd-room')||'PUBLIC').toUpperCase();
+    $('#mpRoom').value=room;
+    $('#mpName').value=localStorage.getItem('sqtd-name')||'Commander';
+    this.mpReadyOn=false;
+    $('#mpReady').textContent='READY';
+    $('#mpPlayers').textContent='Not connected.';
+    $('#mpStatus').textContent='';
+    $('#mpReady').disabled=true; $('#mpStart').disabled=true; $('#mpLeave').disabled=true; $('#mpShare').disabled=true;
+    $('#mpInvite').textContent='';
+    $('#mpScreen').classList.remove('hidden');
+    Audio.play('click');
+  },
+
+  async joinMP(){
+    const name=$('#mpName').value.trim()||'Commander';
+    const builder=$('#mpBuilder').value;
+    const raw=$('#mpRoom').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g,'')||'PUBLIC';
+    $('#mpRoom').value=raw;
+    $('#mpStatus').textContent='Connecting to host…';
+    try{
+      this.mp=new MPClient('',raw);
+      this.mp.onState=snap=>this.onMPState(snap);
+      const r=await this.mp.join(name,builder,raw);
+      this.mpJoined=true;
+      localStorage.setItem('sqtd-room',raw);
+      localStorage.setItem('sqtd-name',name);
+      $('#mpStatus').textContent=`Connected as ${r.id} · Team ${r.team} · Room ${r.room}`;
+      $('#mpReady').disabled=false; $('#mpLeave').disabled=false; $('#mpShare').disabled=false;
+      const link=location.origin+location.pathname+'?room='+encodeURIComponent(r.room);
+      $('#mpInvite').textContent=link;
+      Audio.play('click');
+    }catch(e){
+      $('#mpStatus').textContent='Connection failed: '+e.message;
+      this.mp=null;
+    }
+  },
+
+  copyInvite(){
+    const link=$('#mpInvite').textContent||location.origin+location.pathname+'?room='+$('#mpRoom').value;
+    if(navigator.clipboard) navigator.clipboard.writeText(link).then(()=>this.toast('Invite link copied.')).catch(()=>{});
+    else this.toast('Invite link: '+link);
+  },
+
+  onMPState(snap){
+    if(this.mpMode) return;
+    // lobby view
+    if(snap.phase==='Lobby'&&!this.mpEntered){
+      const me=snap.players.find(p=>p.id===this.mp.id);
+      this.mpReadyOn=!!(me&&me.ready);
+      $('#mpReady').textContent=this.mpReadyOn?'UNREADY':'READY';
+      $('#mpStart').disabled=!this.mpJoined;
+      const slots=[];
+      for(let i=0;i<8;i++){
+        const p=snap.players[i];
+        slots.push(p
+          ? `<div class="mp-slot teams${p.team}"><b>${this.escape(p.name)}${p.bot?' BOT':''}</b><small>TEAM ${p.team} · ${p.builderId.toUpperCase()}</small><br><small class="rd">${p.ready?'READY':'WAITING'}</small></div>`
+          : `<div class="mp-slot"><b>OPEN SLOT</b><small>waiting for commander</small></div>`);
+      }
+      $('#mpPlayers').innerHTML=slots.join('');
+      $('#mpStatus').textContent=`${snap.players.length}/8 players · ${snap.phase}`;
+    }
+    if(snap.phase!=='Lobby'&&this.mp.view&&!this.mpEntered) this.enterMPGame();
+  },
+
+  escape(s){ return String(s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])); },
+
+  enterMPGame(){
+    if(!this.mp||!this.mp.view) return;
+    this.mpEntered=true; this.mpMode=true;
+    this.game=this.mp.view;
+    $('#selectScreen').classList.add('hidden');
+    $('#mpScreen').classList.add('hidden');
+    $('#hud').classList.remove('hidden');
+    $('#endScreen').classList.add('hidden');
+    this.buildTowerButtons();
+    this.buildSendButtons();
+    this.toast(`Team ${this.game.self.team} · defend the Security System!`);
+    Audio.play('wave');
+    this.updateHUD();
+  },
+
+  async leaveMP(){
+    if(this.mp) await this.mp.leave();
+    this.mp=null; this.mpMode=false; this.mpEntered=false; this.mpJoined=false;
+    this.game=null;
+    $('#mpScreen').classList.add('hidden');
+    $('#hud').classList.add('hidden');
+    $('#selectScreen').classList.remove('hidden');
+    this.toMenu();
+  },
+
+  /* ---------------- game setup ---------------- */
+  startGame(){
+    this.mpMode=false; this.mpEntered=false;
+    this.game=new Game({
+      builder:this.opts.builderMode==='chaos'?'chaos':this.builderId,
+      waves:parseInt(this.opts.waves,10),
+      builderMode:this.opts.builderMode,
+      mutators:Array.from(this.mutators),
+      difficulty:this.opts.difficulty,
+      practice:this.opts.practice,
+      flag:this.opts.flag,
+      race:this.opts.race
+    });
+    this.gameSpeed=1;
+    $('#speedBtnTop').textContent='1×';
+    $('#targetBtn').textContent='◎ CLOSEST';
+    $('#statsScreen').classList.add('hidden');
+    Audio.ensure();
+    this.selectedTower=null;
+    $('#selectScreen').classList.add('hidden');
+    $('#hud').classList.remove('hidden');
+    $('#endScreen').classList.add('hidden');
+    $('#pauseScreen').classList.add('hidden');
+    this.game.paused=false;
+    this.buildTowerButtons();
+    this.buildSendButtons();
+    this.toast('Build your defense — waves begin when the timer expires.');
+    this.updateHUD();
+  },
+
+  toMenu(){
+    this.game=null;
+    $('#hud').classList.add('hidden');
+    $('#selectScreen').classList.remove('hidden');
+    $('#endScreen').classList.add('hidden');
+    $('#pauseScreen').classList.add('hidden');
+    $('#helpScreen').classList.add('hidden');
+  },
+
+  buildTowerButtons(){
+    const box=$('#towerButtons'); box.innerHTML='';
+    this.game.builder.towers.forEach((t,i)=>{
+      const el=document.createElement('button');
+      el.className='tbtn'; el.dataset.tier=i;
+      el.innerHTML=`<span class="tier-num">${i+1}</span>
+        <span class="ti" style="color:${t.color}">${t.glyph}</span>
+        <span class="tx"><span class="tn">${t.name}</span><span class="td">${t.dmg[0]}-${t.dmg[1]} · ${t.dmgType}</span></span>
+        <span class="cost">${t.cost}m</span>`;
+      el.onclick=()=>{
+        this.game.selectTier(i);
+        this.selectedTower=null;
+        this.updateHUD();
+      };
+      el.onmouseenter=e=>this.showTooltip(e,`${t.name} → ${t.up}`,[
+        ['Cost',`${t.cost}m / ${t.upCost}m`],['Health',`${t.hp} → ${t.upHp}`],
+        ['Damage',`${t.dmg[0]}-${t.dmg[1]}`],['Attack type',t.dmgType],['Armor',t.armor],
+        ['Range',String(t.range)],['Supply',String(t.supply)]
+      ],t.ability?`<b>${t.ability.name}</b><br>${t.ability.desc}`:'');
+      el.onmouseleave=()=>this.hideTooltip();
+      box.appendChild(el);
+    });
+  },
+
+  buildSendButtons(){
+    const box=$('#sendButtons'); box.innerHTML='';
+    SENDS.forEach((s,i)=>{
+      const el=document.createElement('button');
+      el.className='sbtn'; el.dataset.send=i;
+      el.innerHTML=`<span class="si" style="color:${s.color}">${s.glyph}</span>
+        <span class="tx"><span class="sn">${s.name} ×${s.count}</span><span class="sd">+${s.income} income</span></span>
+        <span class="cost">${s.gas}g</span>`;
+      el.onclick=()=>{ this.game.commands.CmdBuySend(i); this.updateHUD(); };
+      el.onmouseenter=e=>this.showTooltip(e,s.name,[
+        ['Gas',`${s.gas} gas`],['Income',`+${s.income}/round`],['Health',String(s.hp)],
+        ['Damage',`${s.dmg[0]}-${s.dmg[1]}`],['Attack type',s.dmgType],['Armor',s.armor]
+      ],'Sent to the enemy lane on the next combat round.');
+      el.onmouseleave=()=>this.hideTooltip();
+      box.appendChild(el);
+    });
+  },
+
+  /* ---------------- HUD ---------------- */
+  updateHUD(){
+    const g=this.game; if(!g) return;
+    const w=WAVES[Math.min(g.wave,WAVES.length)-1];
+    $('#hudWave').textContent=Math.min(g.wave,WAVES.length);
+    $('#hudWaveName').textContent=w.name;
+    const phase=g.currentPhase;
+    $('#hudPhase').textContent=phase===Phase.BUILD?'BUILD PHASE':phase===Phase.COMBAT?'COMBAT PHASE':phase===Phase.ROUND_END?'ROUND END':'GAME OVER';
+    $('#hudTimer').textContent=phase===Phase.BUILD?Math.ceil(Math.max(0,g.timer)):'--';
+    $('#hudMinerals').textContent=fmt(g.minerals);
+    $('#hudGas').textContent=fmt(g.gas);
+    $('#hudIncome').textContent=fmt(g.income);
+    $('#hudSupply').textContent=`${fmt(g.supplyUsed)}/${fmt(g.supplyMax)}`;
+
+    const pss=g.lanes.player.ss, ess=g.lanes.enemy.ss;
+    $('#ssPlayerBar').style.width=(pss.fraction*100)+'%';
+    $('#ssEnemyBar').style.width=(ess.fraction*100)+'%';
+    $('#ssPlayerText').textContent=`${fmt(pss.hp)}/${fmt(pss.maxHp)}`;
+    $('#ssEnemyText').textContent=`${fmt(ess.hp)}/${fmt(ess.maxHp)}`;
+
+    const build=phase===Phase.BUILD;
+    $('#phaseHint').textContent=build?'- place your defense':'- fighters are in the field';
+    $('#startWaveBtn').disabled=!build;
+    $('#startWaveBtn').style.opacity=build?'1':'0.35';
+
+    $$('.tbtn').forEach((el,i)=>{
+      const t=g.builder.towers[i];
+      el.classList.toggle('selected',g.selectedTier===i);
+      el.disabled=!build||g.minerals<t.cost||g.supplyLeft<t.supply;
+    });
+    $$('.sbtn').forEach((el,i)=>{ el.disabled=g.gas<SENDS[i].gas; });
+
+    const gc=ECON.gasUpgradeCost+g.board.gasLevel*ECON.gasUpgradeStep;
+    const sc=ECON.speedUpgradeCost+g.board.speedLevel*ECON.speedUpgradeStep;
+    const uc=ECON.supplyUpgradeCost+(g.supplyMax-ECON.startSupply)/ECON.supplyPerUpgrade*ECON.supplyUpgradeStep;
+    const ec=ECON.ssUpgradeCost+g.board.ssLevel*ECON.ssUpgradeStep;
+    const rate=(EconomyRate(g)).toFixed(1);
+    $('#workerBtn').innerHTML=`<b>[W] WORKER</b> ${g.workerCost}m<small>${g.workers} workers · ${rate} gas/sec · next +5m</small>`;
+    $('#workerBtn').disabled=!build||g.minerals<g.workerCost;
+    $('#gasBtn').innerHTML=`<b>[G] GAS FLOW</b> ${gc}m<small>level ${g.board.gasLevel} · +30% per level</small>`;
+    $('#gasBtn').disabled=!build||g.minerals<gc;
+    $('#speedBtn').innerHTML=`<b>[S] WORKER SPEED</b> ${sc}m<small>level ${g.board.speedLevel} · +22% per level</small>`;
+    $('#speedBtn').disabled=!build||g.minerals<sc;
+    $('#supplyBtn').innerHTML=`<b>[A] SUPPLY +${ECON.supplyPerUpgrade}</b> ${Math.round(uc)}m<small>${g.supplyUsed}/${g.supplyMax} used</small>`;
+    $('#supplyBtn').disabled=!build||g.minerals<uc||g.supplyMax>=ECON.maxSupply;
+    $('#ssUpBtn').innerHTML=`<b>SECURITY SYSTEM UPGRADE</b> ${ec}g<small>+${ECON.ssUpgradeHp} HP · +4 income</small>`;
+    $('#ssUpBtn').disabled=g.gas<ec;
+
+    $('#waveIntel').innerHTML=`
+      <div class="tag" style="color:${DAMAGE_TYPES[w.dmgType].color}">${DAMAGE_TYPES[w.dmgType].glyph} ${w.dmgType} damage</div>
+      <div class="tag" style="color:${ARMOR_TYPES[w.armor].color}">${ARMOR_TYPES[w.armor].glyph} ${w.armor} armor</div>
+      <div class="tag">${w.count} creeps${w.boss?' · BOSS':''}</div>
+      <div class="tag">${w.hp.toLocaleString()} HP each</div>
+      <div class="tag">DR ${Math.round(w.dr*100)}%</div>
+      <div style="margin-top:6px">Next: <b>${WAVES[Math.min(g.wave,WAVES.length-1)].name}</b></div>
+    `;
+  },
+
+  bindHudButtons(){
+    $('#workerBtn').onclick=()=>{ this.game?.commands.CmdBuyWorker(); this.updateHUD(); };
+    $('#gasBtn').onclick=()=>{ this.game?.commands.CmdUpgradeGas(); this.updateHUD(); };
+    $('#speedBtn').onclick=()=>{ this.game?.commands.CmdUpgradeSpeed(); this.updateHUD(); };
+    $('#supplyBtn').onclick=()=>{ this.game?.commands.CmdUpgradeSupply(); this.updateHUD(); };
+    $('#ssUpBtn').onclick=()=>{ this.game?.commands.CmdUpgradeSS(); this.updateHUD(); };
+    $('#startWaveBtn').onclick=()=>{ if(this.game?.commands.CmdStartWave()){ Audio.play('wave'); } this.updateHUD(); };
+    $('#pauseBtn').onclick=()=>this.togglePause(true);
+
+    const canvas=$('#game');
+    canvas.addEventListener('mousemove',e=>{
+      if(!this.game) return;
+      const tile=this.tileFromEvent(e);
+      this.game.hoverTile=tile;
+      canvas.style.cursor=tile?'pointer':'default';
+    });
+    canvas.addEventListener('mouseleave',()=>{ if(this.game) this.game.hoverTile=null; });
+    canvas.addEventListener('click',e=>{
+      if(!this.game||this.game.paused) return;
+      const tile=this.tileFromEvent(e); if(!tile) return;
+      const cell=this.game.board.cell(tile.col,tile.row);
+      if(this.game.selectedTier>=0){
+        const ok=this.game.commands.CmdPlaceTower(tile.col,tile.row,this.game.selectedTier);
+        if(ok) this.selectedTower=cell.tower;
+        this.updateHUD();
+        return;
+      }
+      if(cell&&cell.tower){
+        this.selectedTower=cell.tower;
+        this.toast(`Selected ${cell.tower.def.name}${cell.tower.upgraded?' (upgraded)':''}. Click it again to upgrade.`);
+        if(this.game.currentPhase===Phase.BUILD &&
+           this.game.minerals>=cell.tower.def.upCost && !cell.tower.upgraded){
+          this.game.commands.CmdUpgradeTower(cell.tower);
+          this.updateHUD();
+        }
+      }
+    });
+    canvas.addEventListener('contextmenu',e=>{
+      e.preventDefault();
+      if(!this.game) return;
+      const tile=this.tileFromEvent(e); if(!tile) return;
+      const cell=this.game.board.cell(tile.col,tile.row);
+      if(cell&&cell.tower){ const r=this.game.commands.CmdSellTower(cell.tower); if(r){ Audio.play('sell'); this.toast(`Tower sold for ${r} minerals.`); } this.updateHUD(); }
+    });
+  },
+
+  bindProButtons(){
+    $('#speedBtnTop').onclick=()=>this.cycleSpeed();
+    $('#muteBtn').onclick=()=>this.toggleMute();
+    $('#targetBtn').onclick=()=>this.cycleTargeting();
+    $('#statsBtn').onclick=()=>this.showStats(true);
+    $('#closeStats').onclick=()=>this.showStats(false);
+    $('#exportBtn').onclick=()=>this.exportLog();
+  },
+
+  cycleSpeed(){
+    if(!this.game) return;
+    this.gameSpeed=this.gameSpeed===1?2:1;
+    this.game.speed=this.gameSpeed;
+    $('#speedBtnTop').textContent=this.gameSpeed+'×';
+    Audio.play('click');
+  },
+
+  toggleMute(){
+    this.muted=!this.muted; Audio.muted=this.muted;
+    $('#muteBtn').textContent=this.muted?'×':'♪';
+    $('#muteBtn').classList.toggle('off',this.muted);
+  },
+
+  cycleTargeting(){
+    if(!this.game) return;
+    const i=TARGETING_MODES.findIndex(m=>m.id===this.game.targeting);
+    const next=TARGETING_MODES[(i+1)%TARGETING_MODES.length];
+    this.game.targeting=next.id;
+    if(this.mpMode&&this.mp) this.mp.targeting=next.id;
+    $('#targetBtn').textContent=next.glyph+' '+next.name.toUpperCase().slice(0,8);
+    this.toast('Targeting priority: '+next.name+' — '+next.desc);
+    Audio.play('click');
+  },
+
+  showStats(on){
+    if(!this.game) return;
+    $('#statsScreen').classList.toggle('hidden',!on);
+    if(!on) return;
+    const g=this.game,t=g.stats.totals;
+    $('#statsSummary').textContent=
+      `Wave ${g.wave} · Builder ${g.builder.name} · Difficulty ${g.difficulty.name} · `+
+      `Kills ${t.kills} · Leaks ${t.leaks} · Damage ${Math.round(t.damage).toLocaleString()} · `+
+      `Sends ${t.sends} · Income ${g.income}`;
+    $('#statsTable').innerHTML='<div class="sr"><span>WAVE</span><span>KILLS</span><span>LEAKS</span><span>DAMAGE</span><span>INCOME</span><span>MINERALS</span><span>SS HP</span></div>'+
+      g.stats.perWave.map(w=>`<div class="sr"><span>${w.wave}</span><span>${w.kills}</span><span>${w.leaks}</span><span>${w.damage}</span><span>${w.income}</span><span>${w.minerals}</span><span>${w.ss}</span></div>`).join('');
+    this.drawStatsChart();
+  },
+
+  drawStatsChart(){
+    const c=$('#statsChart'),ctx=c.getContext('2d'),g=this.game;
+    const w=c.width,h=c.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle='#071317';ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle='#1d4040';ctx.lineWidth=1;
+    for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(0,h*i/5);ctx.lineTo(w,h*i/5);ctx.stroke();}
+    const rows=g.stats.perWave;
+    if(rows.length<2){ ctx.fillStyle='#7a9a94';ctx.font='13px Rajdhani';ctx.fillText('Play at least one full wave to see the graph.',20,30);return; }
+    const series=[
+      {key:'kills',color:'#3fd9b0',max:Math.max(5,...rows.map(r=>r.kills))},
+      {key:'leaks',color:'#ff5b5b',max:Math.max(5,...rows.map(r=>r.leaks))},
+      {key:'income',color:'#e8b44a',max:Math.max(5,...rows.map(r=>r.income))}
+    ];
+    series.forEach(s=>{
+      ctx.strokeStyle=s.color;ctx.lineWidth=2;ctx.beginPath();
+      rows.forEach((r,i)=>{
+        const x=20+i/(rows.length-1)*(w-40), y=h-20-(r[s.key]/s.max)*(h-40);
+        i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+      });
+      ctx.stroke();
+    });
+    ctx.font='11px Rajdhani';
+    series.forEach((s,i)=>{ ctx.fillStyle=s.color;ctx.fillText(s.key.toUpperCase(),20+i*80,18); });
+  },
+
+  exportLog(){
+    if(!this.game) return;
+    const data={
+      version:'1.0', builder:this.game.builder.name, difficulty:this.game.difficulty.id,
+      waves:this.game.opts.waves, mutators:this.game.mutators,
+      stats:this.game.stats, log:this.game.log
+    };
+    const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download=`squadron-td-match-${Date.now()}.json`;
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    this.toast('Match log exported.');
+  },
+
+  tileFromEvent(e){
+    const canvas=$('#game'),rect=canvas.getBoundingClientRect();
+    const sx=e.clientX-rect.left, sy=e.clientY-rect.top;
+    const {s,ox,oy}=getView(rect.width,rect.height);
+    const wx=(sx-ox)/s, wy=(sy-oy)/s;
+    if(wx<GRID.x0||wx>=GRID.x0+GRID.cols*GRID.cell||wy<GRID.y0||wy>=GRID.y0+GRID.rows*GRID.cell) return null;
+    return {col:Math.floor((wx-GRID.x0)/GRID.cell),row:Math.floor((wy-GRID.y0)/GRID.cell)};
+  },
+
+  bindKeys(){
+    window.addEventListener('keydown',e=>{
+      if(!this.game||$('#hud').classList.contains('hidden')) return;
+      if(e.key==='Escape'){ this.togglePause(!this.game.paused); return; }
+      if(e.key==='h'||e.key==='H'){ this.showHelp($('#helpScreen').classList.contains('hidden')); return; }
+      if(e.key==='F5'){ e.preventDefault(); this.cycleTargeting(); return; }
+      if(e.key==='m'||e.key==='M'){ this.toggleMute(); return; }
+      if(this.game.paused||this.over) return;
+      if(e.key>='1'&&e.key<='6'){ this.game.selectTier(parseInt(e.key)-1); this.selectedTower=null; this.updateHUD(); }
+      if(e.key==='w'||e.key==='W') this.game.commands.CmdBuyWorker();
+      if(e.key==='g'||e.key==='G') this.game.commands.CmdUpgradeGas();
+      if(e.key==='s'||e.key==='S') this.game.commands.CmdUpgradeSpeed();
+      if(e.key==='a'||e.key==='A') this.game.commands.CmdUpgradeSupply();
+      if(e.key==='Enter') this.game.commands.CmdStartWave();
+      this.updateHUD();
+    });
+  },
+
+  togglePause(on){
+    if(!this.game||this.game.over) return;
+    this.game.paused=on;
+    $('#pauseScreen').classList.toggle('hidden',!on);
+  },
+
+  showHelp(on){ $('#helpScreen').classList.toggle('hidden',!on); },
+
+  showTooltip(e,title,rows,desc){
+    const el=$('#tooltip');
+    el.innerHTML=`<h4 style="color:${e.currentTarget.querySelector('.ti,.si')?.style.color||'var(--teal)'}">${title}</h4>`+
+      rows.map(([a,b])=>`<div class="r"><span>${a}</span><span>${b}</span></div>`).join('')+
+      (desc?`<div class="ab">${desc}</div>`:'');
+    el.classList.remove('hidden');
+    const r=e.currentTarget.getBoundingClientRect();
+    el.style.left=Math.min(window.innerWidth-280,r.right+8)+'px';
+    el.style.top=Math.min(window.innerHeight-180,r.top)+'px';
+  },
+  hideTooltip(){ $('#tooltip').classList.add('hidden'); },
+
+  toast(msg){
+    const el=$('#toast'); el.textContent=msg; el.classList.add('show');
+    clearTimeout(this.toastTimer);
+    this.toastTimer=setTimeout(()=>el.classList.remove('show'),2600);
+  },
+
+  processEvents(){
+    const g=this.game; if(!g) return;
+    for(const ev of g.events){
+      if(ev.type==='error') this.toast(ev.data.msg);
+      if(ev.type==='build') Audio.play('build');
+      if(ev.type==='upgrade') Audio.play('upgrade');
+      if(ev.type==='worker') Audio.play('worker');
+      if(ev.type==='send') Audio.play('send');
+      if(ev.type==='waveStart') Audio.play('wave');
+      if(ev.type==='leak'){ Audio.play('leak'); this.toast(`LEAK! ${ev.data.name} reached the Security System. Workers slowed.`); }
+      if(ev.type==='send') this.toast(`Send dispatched. Income +${SENDS[ev.data.index].income}.`);
+      if(ev.type==='waveEnd'){
+        Audio.play('income');
+        this.toast(`Wave ${ev.data.wave} cleared! Income +${ev.data.income} minerals.`);
+        if(this.game.opts.builderMode==='chaos'||this.game.builderId==='chaos') this.buildTowerButtons();
+      }
+      if(ev.type==='gameOver') Audio.play(ev.data.win?'win':'lose');
+      if(ev.type==='assist'&&ev.data.side==='player') this.toast('Wave cleared — survivors moved to the assist zone.');
+      if(ev.type==='gameOver'){
+        const win=ev.data.win;
+        $('#endTitle').textContent=win?'VICTORY':'DEFEAT';
+        $('#endTitle').style.color=win?'var(--teal)':'var(--red)';
+        $('#endDesc').textContent=win?'The enemy Security System has been destroyed.':'Your Security System has fallen.';
+        $('#endStats').innerHTML=`Waves survived: ${Math.min(g.wave,WAVES.length)} · Kills: ${g.kills} · Leaks: ${g.leaks} · Income: ${g.income}`;
+        $('#endScreen').classList.remove('hidden');
+      }
+    }
+    g.events.length=0;
+  },
+
+  /* ---------------- frame ---------------- */
+  loop(ts){
+    const dt=Math.min(0.05,(ts-this.last)/1000||0); this.last=ts;
+    if(this.game){
+      if(this.mpMode){ this.game.events=this.mp?.snap?.events||[]; }
+      else this.game.update(dt);
+      this.processEvents();
+      render($('#game'),this.game);
+      renderEnemy($('#enemyCanvas'),this.game);
+      if(Math.floor(ts/120)!==this.lastHud){ this.lastHud=Math.floor(ts/120); this.updateHUD(); }
+    }
+    requestAnimationFrame(this.loop);
+  }
+};
+
+function EconomyRate(g){
+  const b=g.board;
+  return Math.max(0,b.workers*ECON.gasPerWorker*(1+b.gasLevel*ECON.gasUpgradeBonus)*
+    (1+b.speedLevel*ECON.speedPerLevel)*(b.workerSlow>0?0.5:1));
+}

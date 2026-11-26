@@ -1,0 +1,10 @@
+{
+  "name": "squadron-td-tribute",
+  "version": "1.0.0",
+  "description": "A faithful browser recreation of Squadron Tower Defense with 8-player online multiplayer",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js"
+  }
+}

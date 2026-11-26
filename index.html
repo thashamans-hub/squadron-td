@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Squadron Tower Defense</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <!-- ===================== BUILDER SELECT ===================== -->
+  <div id="selectScreen" class="screen">
+    <div class="select-stars"></div>
+    <div class="planet"></div>
+    <div class="select-wrap">
+      <div class="select-title">SQUADRON <span>TOWER DEFENSE</span></div>
+      <div class="select-subtitle">CHOOSE YOUR BUILDER</div>
+
+      <div class="select-body">
+        <div class="builder-list" id="builderList"></div>
+
+        <div class="builder-main">
+          <div class="builder-header" id="builderHeader">
+            <div class="portrait" id="builderPortrait"></div>
+            <div class="builder-names">
+              <h1 id="builderName">GHOST</h1>
+              <p id="builderPassive"></p>
+            </div>
+          </div>
+          <div class="tower-grid" id="towerGrid"></div>
+          <div class="builder-flavor" id="builderFlavor"></div>
+        </div>
+
+        <div class="inspect-panel" id="inspectPanel">
+          <div class="inspect-empty">HOVER A TOWER TO INSPECT</div>
+        </div>
+      </div>
+
+      <div class="select-options">
+        <div class="opt-group">
+          <span class="opt-label">WAVES</span>
+          <button class="opt-btn active" data-opt="waves" data-val="1">1x</button>
+          <button class="opt-btn" data-opt="waves" data-val="3">3x</button>
+        </div>
+        <div class="opt-group">
+          <span class="opt-label">RACE</span>
+          <select id="raceSelect" class="opt-select">
+            <option>Terran</option><option>Zerg</option><option>Protoss</option><option selected>Random</option>
+          </select>
+        </div>
+        <div class="opt-group" id="arcadeGroup">
+          <span class="opt-label">LOBBY</span>
+          <button class="opt-btn active" data-opt="mode" data-val="arcade">ARCADE</button>
+          <button class="opt-btn" data-opt="mode" data-val="practice">PRACTICE</button>
+        </div>
+        <div class="opt-group">
+          <span class="opt-label">MODE</span>
+          <button class="opt-btn active" data-opt="builderMode" data-val="select">STANDARD</button>
+          <button class="opt-btn" data-opt="builderMode" data-val="chaos">CHAOS</button>
+          <button class="opt-btn" data-opt="builderMode" data-val="chaosRefined">CHAOS REFINED</button>
+          <button class="opt-btn" data-opt="builderMode" data-val="classic">CLASSIC</button>
+        </div>
+        <div class="opt-group">
+          <span class="opt-label">FLAG</span>
+          <button class="opt-btn active" data-opt="flag" data-val="none">NONE</button>
+          <button class="opt-btn" data-opt="flag" data-val="bosses">BOSSES</button>
+        </div>
+        <div class="opt-group" id="diffGroup">
+          <span class="opt-label">DIFFICULTY</span>
+          <button class="opt-btn" data-opt="difficulty" data-val="casual">CASUAL</button>
+          <button class="opt-btn active" data-opt="difficulty" data-val="normal">NORMAL</button>
+          <button class="opt-btn" data-opt="difficulty" data-val="hard">HARD</button>
+          <button class="opt-btn" data-opt="difficulty" data-val="brutal">BRUTAL</button>
+        </div>
+      </div>
+      <div class="mutator-row" id="mutatorRow"></div>
+
+      <button id="startBtn" class="big-start">START GAME</button>
+      <button id="mpBtn" class="mp-start">MULTIPLAYER · 8 PLAYERS</button>
+      <div class="select-footer">A faithful tribute recreation &middot; defend the Security System &middot; outlast the enemy team
+        &nbsp; <button id="patchBtn" class="patch-link">OFFICIAL PATCH NOTES v13.6</button></div>
+    </div>
+  </div>
+
+  <!-- ===================== HUD ===================== -->
+  <div id="hud" class="hidden">
+    <div class="topbar">
+      <div class="top-left">
+        <div class="logo-small">SQUADRON <span>TD</span></div>
+        <div class="wave-box"><span class="lbl">WAVE</span><b id="hudWave">1</b><span id="hudWaveName">Fat Zergling</span></div>
+        <div class="phase-box"><span id="hudPhase">BUILD PHASE</span> <b id="hudTimer">30</b></div>
+      </div>
+      <div class="top-center">
+        <div class="res"><span class="res-ico min"></span><b id="hudMinerals">300</b><small>MINERALS</small></div>
+        <div class="res"><span class="res-ico gas"></span><b id="hudGas">0</b><small>GAS</small></div>
+        <div class="res"><span class="res-ico inc"></span><b id="hudIncome">0</b><small>INCOME</small></div>
+        <div class="res"><span class="res-ico sup"></span><b id="hudSupply">0/10</b><small>SUPPLY</small></div>
+      </div>
+      <div class="top-right">
+        <button id="targetBtn" class="icon-btn wide" title="Targeting priority (F5)">◎ CLOSEST</button>
+        <button id="speedBtnTop" class="icon-btn" title="Game speed">1×</button>
+        <button id="muteBtn" class="icon-btn" title="Sound">♪</button>
+        <button id="statsBtn" class="icon-btn" title="Match statistics">▤</button>
+        <button id="pauseBtn" class="icon-btn" title="Pause (Esc)">II</button>
+        <button id="helpBtn" class="icon-btn" title="Help (H)">?</button>
+      </div>
+    </div>
+
+    <div class="ss-bars">
+      <div class="ss-bar friendly"><div class="ss-label">SECURITY SYSTEM</div><div class="bar"><i id="ssPlayerBar"></i></div><span id="ssPlayerText">3000/3000</span></div>
+      <div class="vs">VS</div>
+      <div class="ss-bar enemy"><div class="ss-label">ENEMY SECURITY SYSTEM</div><div class="bar"><i id="ssEnemyBar"></i></div><span id="ssEnemyText">3000/3000</span></div>
+    </div>
+
+    <div id="buildPanel" class="side-panel left-panel">
+      <div class="panel-title">BUILD <span id="phaseHint">- place your defense</span></div>
+      <div class="tower-buttons" id="towerButtons"></div>
+      <div class="panel-section-title">ECONOMY</div>
+      <div class="econ-buttons">
+        <button class="econ-btn" id="workerBtn"></button>
+        <button class="econ-btn" id="gasBtn"></button>
+        <button class="econ-btn" id="speedBtn"></button>
+        <button class="econ-btn" id="supplyBtn"></button>
+        <button class="econ-btn" id="ssUpBtn"></button>
+      </div>
+    </div>
+
+    <div id="sendPanel" class="side-panel right-panel">
+      <div class="panel-title">SEND UNITS <span>- spend gas</span></div>
+      <div class="send-buttons" id="sendButtons"></div>
+      <div class="panel-section-title">ENEMY LANE</div>
+      <canvas id="enemyCanvas" class="minimap"></canvas>
+      <div class="panel-section-title">WAVE INTEL</div>
+      <div id="waveIntel" class="wave-intel"></div>
+    </div>
+
+    <div id="actionBar" class="action-bar">
+      <div class="hint" id="gameHint">Click a tower, then click a build tile. Right-click a tower to sell. Upgrade towers during build phase.</div>
+      <button id="startWaveBtn" class="start-wave">START WAVE <span>⏎</span></button>
+    </div>
+
+    <div id="toast" class="toast"></div>
+    <div id="tooltip" class="tooltip hidden"></div>
+  </div>
+
+  <!-- ===================== OVERLAYS ===================== -->
+  <div id="mpScreen" class="overlay hidden">
+    <div class="dialog wide">
+      <h2>MULTIPLAYER LOBBY</h2>
+      <p class="mp-sub">Authoritative host &middot; 4v4 &middot; empty slots filled by bots</p>
+      <div class="mp-form">
+        <label>CALLSIGN <input id="mpName" maxlength="20" value="Commander"></label>
+        <label>BUILDER <select id="mpBuilder"></select></label>
+        <label>ROOM CODE <input id="mpRoom" maxlength="12" value="PUBLIC" style="min-width:110px"></label>
+        <button id="mpJoin" class="ghost-btn">JOIN</button>
+      </div>
+      <div class="mp-links">
+        <button id="mpShare" class="ghost-btn" disabled>COPY INVITE LINK</button>
+        <span id="mpInvite"></span>
+      </div>
+      <div id="mpPlayers" class="mp-players">Not connected.</div>
+      <div class="mp-actions">
+        <button id="mpReady" class="big-start small" disabled>READY</button>
+        <button id="mpStart" class="big-start small" disabled>START MATCH</button>
+        <button id="mpLeave" class="ghost-btn" disabled>LEAVE</button>
+      </div>
+      <div id="mpStatus" class="mp-status"></div>
+    </div>
+  </div>
+
+  <div id="pauseScreen" class="overlay hidden">
+    <div class="dialog">
+      <h2>PAUSED</h2>
+      <p>Your defense is standing by.</p>
+      <button id="resumeBtn" class="big-start small">RESUME</button>
+      <button id="quitBtn" class="ghost-btn">QUIT TO MENU</button>
+    </div>
+  </div>
+
+  <div id="endScreen" class="overlay hidden">
+    <div class="dialog">
+      <h2 id="endTitle">VICTORY</h2>
+      <p id="endDesc"></p>
+      <div id="endStats" class="end-stats"></div>
+      <button id="againBtn" class="big-start small">PLAY AGAIN</button>
+      <button id="menuBtn" class="ghost-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <div id="patchScreen" class="overlay hidden">
+    <div class="dialog wide">
+      <h2>OFFICIAL PATCH NOTES</h2>
+      <p class="mp-sub">Verbatim from the live Squadron TD v13.6 map listing (sc2arcade.com)</p>
+      <div id="patchContent" class="patch-content"></div>
+      <button id="closePatch" class="big-start small">CLOSE</button>
+    </div>
+  </div>
+
+  <div id="statsScreen" class="overlay hidden">
+    <div class="dialog wide">
+      <h2>MATCH STATISTICS</h2>
+      <div id="statsSummary" class="end-stats"></div>
+      <canvas id="statsChart" width="680" height="220" style="width:100%;max-width:680px;border:1px solid var(--line);background:#071317"></canvas>
+      <div id="statsTable"></div>
+      <div style="margin-top:12px">
+        <button id="exportBtn" class="ghost-btn">EXPORT MATCH LOG (JSON)</button>
+        <button id="closeStats" class="ghost-btn">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="helpScreen" class="overlay hidden">
+    <div class="dialog wide">
+      <h2>HOW TO PLAY</h2>
+      <div class="help-grid">
+        <div><h3>1. BUILD</h3><p>During the build phase, place towers on the glowing build tiles. Towers cost minerals and supply. Each tower has 6 tiers - upgrade it to a stronger version. Build Workers at the War Center for gas income.</p></div>
+        <div><h3>2. FIGHT</h3><p>When the timer hits 0 your towers come alive as AI-controlled fighters. They march out and meet the enemy wave. Surviving fighters defend the Security System from leaks.</p></div>
+        <div><h3>3. ECONOMY</h3><p>Kills grant minerals. Your Income is paid every round. Gas is spent on upgrades and on sending units to the enemy lane - every send permanently raises your income.</p></div>
+        <div><h3>4. WIN</h3><p>Destroy the enemy Security System while keeping yours alive. Armor and damage types form a rock-paper-scissors triangle - check Wave Intel before building.</p></div>
+      </div>
+      <div class="help-keys">HOTKEYS: 1-6 tower tier &middot; W worker &middot; G gas &middot; S speed &middot; A supply &middot; ENTER start wave &middot; F5 targeting priority &middot; M mute &middot; ESC pause &middot; H help<br>MUTATORS: pick up to 3 before starting. CHAOS rerolls your towers every wave. PRACTICE removes the opposing team.</div>
+      <button id="closeHelp" class="big-start small">GOT IT</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

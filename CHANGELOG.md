@@ -1,0 +1,65 @@
+# Workspace Changelog
+
+## 2026-11-26 - Squadron TD Public Website
+- **Squadron TD (browser tribute)**
+  - Publik webbplats: flera rum med rumskoder, join-länkar (`?room=CODE`),
+    auto-open lobby, COPY INVITE LINK, `/health` och deploy-configs
+    (Docker, Render, Railway, Fly.io, Procfile) + `DEPLOY.md`.
+  - Dokumentation uppdaterad.
+
+## 2026-11-26 - Squadron TD Pro Edition + Official API data
+- **Squadron TD (browser tribute)**
+  - Exakt kartmetadata, attribut, 11 spellägen och patch notes 13.2/13.4/13.6
+    inlästa från sc2arcade.com API (`src/official.js`) och visbara i spelet.
+  - Nya lägen: Chaos Refined, Classic, Bosses-flagga och Race-val.
+  - Dokumentation uppdaterad.
+  - 8-spelars multiplayer: auktoritiv HTTP-host, 4v4-lag, lobby, bots för tomma platser
+    och synkade snapshots (`src/mp-game.js`, `src/mp-client.js`, `/mp/*` endpoints).
+  - Dokumentation uppdaterad: README, REQUIREMENTS, MEGA_PLAN.
+  - Nya system: 6 mutatorer, true Chaos-reroll, targeting-priority (F5), 4 difficulty-presets,
+    practice-läge, per-våg-statistik med diagram och JSON-export.
+  - Proceduralt Web Audio-ljud (M för mute), 1×/2× speed toggle.
+  - Rendering: partiklar, skärmskakning, homing-projektiler, status-pip.
+  - Docs: `README.md`, `REQUIREMENTS.md`, `MEGA_PLAN.md` uppdaterade.
+  - QA: headless multi-builder simulering + webbläsarflöde utan console errors.
+  - Leverans: zip på skrivbordet uppdaterad.
+
+## 2026-05-24 - Pro pass 5 (Philips 2.8.0)
+- **PhilipsTheOneTvRemote 2.8.0**
+  - Inline schema-valideringsfel i UI + tydliga serverfel.
+  - `nextScheduleRunAt` i `/api/health` och diagnostics.
+  - OpenAPI response-scheman för health/schedules.
+  - Tester: 64/64 gröna.
+- **GearS3Studio**
+  - `release:check` script (check + test + doctor --strict).
+- **Workspace**
+  - Status-sektion i README, CI verify-mall.
+
+## 2026-05-24 - Pro pass 4 (Philips 2.7.0)
+- **PhilipsTheOneTvRemote 2.7.0**
+  - Schema-validering: POST `/api/schedules` returnerar 400 med fältfel; UI visar fel.
+  - Diagnostics: `schedules`, `nextScheduleRunAt`, `rateLimit`, configFiles.schedules.
+  - Tester: 61/61 gröna.
+- **GearS3Studio**
+  - `doctor --strict` gör varningar till fel; varning för saknad CHANGELOG.
+- **Workspace**
+  - GitHub Actions CI-mall (`.github/workflows/verify.yml`) kör `npm run verify`.
+
+## 2026-05-24 - Pro pass 3 (Philips 2.6.0)
+- **PhilipsTheOneTvRemote 2.6.0**
+  - Scheman-UI: redigera, kör nu, pausa/aktivera, ta bort, nästa körning.
+  - API: `POST /api/schedules/run`, `nextRunAt` i scheman, schedules-count i `/api/health`.
+  - Auth UX: sparad `REMOTE_TOKEN` injiceras automatiskt i alla `/api/*` fetch-anrop och SSE (`?token=`).
+  - OpenAPI: request-scheman för schedules/schedules-run.
+  - Tester: 58/58 gröna.
+- **GearS3Studio**
+  - CLI: `doctor --json` för CI-maskinläsbar kontroll.
+  - Launcher: inga auto-popups; `Starta Gear Studio.ps1` öppnar fönster bara med `-Open`.
+- **Workspace**
+  - Root `verify`/`check:all` scripts, README/CHANGELOG-hygien.
+
+## 2026-05-24 - Pro pass 2 (Philips 2.4.0-2.5.0)
+- Schemaläggning backend + UI, command-log endpoint, rate-limit metrics, SSE token-query, channel refresh.
+
+## 2026-05-24 - Pro pass 1 (Philips 2.2.0-2.3.0)
+- REMOTE_TOKEN auth, SSE, OpenAPI, health, config export/import, command log clear, rate limit, live badge.
