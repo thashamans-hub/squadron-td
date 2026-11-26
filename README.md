@@ -1,5 +1,8 @@
 # Squadron TD — Pro Edition
 
+**LIVE:** https://squadron-td.onrender.com — open `?room=PUBLIC` (or any room code) to join online.
+**Source:** https://github.com/thashamans-hub/squadron-td
+
 A complete, dependency-free browser recreation of the StarCraft II arcade map
 **Squadron Tower Defense**. Pick a builder, place towers on an 8×14 build grid,
 watch them morph into AI-controlled fighters, manage minerals/gas/income, send
