@@ -45,6 +45,10 @@
 | FR-39 | Build presets (save/load tower layout via commands) | Implemented |
 | FR-40 | Team ping and bot takeover on disconnect | Implemented |
 | FR-41 | Master-volume setting persisted locally | Implemented |
+| FR-42 | Exact 6×6 damage/armor chart incl. Spell vs Psionic | Implemented |
+| FR-43 | Wiki-accurate tower names/paths for all builders | Implemented |
+| FR-44 | Three-stage upgrades (level 0/1/2) in solo and MP | Implemented |
+| FR-45 | Tal'darim and Random Custom builders (15 total) | Implemented |
 | FR-42 | Pixel-space range/aggro conversion from grid-cell data | Implemented |
 | FR-43 | Ability parity between solo and authoritative multiplayer | Implemented |
 | FR-44 | Targeting priority transmitted to the authoritative host | Implemented |

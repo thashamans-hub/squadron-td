@@ -1,5 +1,30 @@
 # Workspace Changelog
 
+## 2026-11-27 - AI PC Control v15 "Neural Speed"
+- **ai-pc-control**
+  - Egen gap-analys och MEGA-plan i `MEGA_PLAN_V15.md` (före kodändring).
+  - Ny `core/cache.py`: deterministisk svarscache (prompt + kommando + bildhash, TTL).
+  - Ny `core/resilience.py`: circuit breaker med half-open-återhämtning per leverantör.
+  - Ombyggd `core/llm.py`: parallell leverantörs-race, token/kostnads-metrik,
+    `repair_json()` för ogiltig AI-json, promptcache.
+  - Ny `core/macros.py`: `macro:<namn>`, `Ctrl+Alt+M`, `--macro`, `--list-macros`.
+  - Nytt `tools/benchmark.py` + `--benchmark`: latens/tokens per leverantör → JSON-rapport.
+  - Dashboard: live-sparkline, leverantörspiller, cache-rate och `/api/metrics`.
+  - Rättat koordinatkontraktet (absoluta bildpixlar) även för `AIBot`.
+  - README, requirements, `.env*`, PROJECT_STATUS uppdaterade. **97/97 tester gröna.**
+  - Tre zippar på skrivbordet uppdaterade via `tools/package.py`.
+
+## 2026-11-27 - AI PC Control: OpenAI-stöd och snabbare svar
+- **ai-pc-control**
+  - Ny leverantör `openai` (`.env`: `OPENAI_API_KEY`, `OPENAI_MODEL=gpt-4o-mini`,
+    `OPENAI_BASE_URL`, `OPENAI_IMAGE_DETAIL`) via `/v1/chat/completions` med JSON-läge
+    och skärmbilder. Fungerar även som fallback.
+  - Snabbare: poolad `requests.Session` (återanvända anslutningar), 2 retries i
+    stället för 3, timeout 45 s i stället för 120 s, `GENERATION_MAX_TOKENS=768`.
+    En 404 på Ollamas `/v1` går nu direkt till `/api/chat` utan dubbelt anrop.
+  - `tools/doctor.py` visar aktiv leverantör/modell och OpenAI-nyckelstatus.
+  - README, `.env`, `.env.example` och requirements uppdaterade. Tester: 68/68 gröna.
+
 ## 2026-11-27 - Squadron TD Command & Control (v3)
 - **Squadron TD (live)**
   - Competitive integrity: räckvidd/aggro i pixel, ability-paritet solo/MP, sköld absorberar
@@ -11,6 +36,14 @@
   - Karriär: 12 medals med unlock-toasts och resultatvy; replay metadata-fix.
   - Kvalitet: `npm test` med 17 headless regressionstester (alla gröna).
   - README/REQUIREMENTS/MEGA_PLAN/CHANGELOG uppdaterade.
+
+## 2026-11-27 - Squadron TD Exakthets-pass
+- **Squadron TD (live)**
+  - Exakt skade-/rustningstabell fran arkiverad wiki: 6 damage- och 6 armor-typer.
+  - Korrekta tornnamn/uppgraderingsvagar for alla builders fran Fandom/Namu/standardof.
+  - 3-stegs uppgraderingar (level 0/1/2) i bade single-player och multiplayer.
+  - Nya builders: Tal'darim och Random Custom (15 totalt).
+  - npm test 17/17, browser-smoke utan fel.
 
 ## 2026-11-27 - Squadron TD Career & Teamplay
 - **Squadron TD (live)**

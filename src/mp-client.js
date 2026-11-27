@@ -73,7 +73,13 @@ export class MPClient {
     const enemyLane=Object.entries(snap.lanes||{}).find(([id,l])=>l.team!==me.team)?.[1]||
       {units:[],projectiles:[],effects:[],side:'enemy',team:'B'};
     const grid=Array.from({length:14},()=>Array.from({length:8},()=>({tower:null})));
-    const towers=me.towers.map(t=>{ grid[t.row]&&(grid[t.row][t.col]={tower:t}); return t; });
+    const towers=me.towers.map(t=>{
+      t.def={name:t.name,up:t.up,cost:t.cost,upCost:t.upCost,
+        up2Name:t.up2Name,up2Cost:t.up2Cost,supply:t.supply,dmg:t.dmg};
+      t.level=t.level||0;
+      grid[t.row]&&(grid[t.row][t.col]={tower:t});
+      return t;
+    });
     const board={
       grid, towers,
       cell:(c,r)=>grid[r]?.[c],

@@ -168,11 +168,18 @@ the exact mode labels.
 
 ## Data sources
 
-Additional stats and rules came from the archived community wiki (Fandom), Namu Wiki
-and the Reddit beginner guide. This is an independent tribute implementation with
-original vector visuals — it does not include or redistribute Blizzard or community
-map art assets. The map archive itself (`SquadTD.SC2Map`, ~8.2 MB) is not downloadable
-without a signed-in Battle.net account.
+Additional stats and rules came from the archived community wiki (Fandom, via the
+Jina text proxy), Namu Wiki, the standardof.net Ghost Builder guide and the Reddit
+beginner guide. The exact damage/armor chart now uses all six damage types
+(Piercing/Normal/Magic/Siege/Chaos/Spell) and six armor types
+(Massive/Light/Armored/Mechanical/Biological/Psionic/Heroic); Spell deals 0 to
+Psionic. Tower names and upgrade paths follow the archived builder pages, and Ghost
+tier 1/2 support the original three-stage upgrades (Spectre → Wraith → Mercurial).
+
+This is an independent tribute implementation with original vector visuals — it does
+not include or redistribute Blizzard or community map art assets. The map archive
+itself (`SquadTD.SC2Map`, ~8.2 MB) is not downloadable without a signed-in Battle.net
+account.
 
 ## Files
 

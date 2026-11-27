@@ -216,21 +216,41 @@ export class CommandManager {
   CmdUpgradeTower(t){
     const g=this.game,b=g.board;
     if(g.currentPhase!==Phase.BUILD) return g.fail('Upgrade during the build phase.');
-    if(!t||t.upgraded||b.minerals<t.def.upCost) return g.fail('Cannot upgrade that tower.');
-    b.minerals-=t.def.upCost;
-    t.upgraded=true; t.maxHp=t.def.upHp; t.hp=t.maxHp; t.dmg=t.def.upDmg.slice();
-    t.energy=t.def.upEnergy??t.energy; t.maxEnergy=t.energy||0;
-    t.ability=(t.def.upgradeAbility)?t.def.upgradeAbility:t.def.ability;
-    if(t.def.upRange) t.range=t.def.upRange;
-    g.emit('upgrade',{tower:t});
+    if(!t) return g.fail('No tower selected.');
+    const level=t.level||0;
+    if(level>=2||!t.def.up2Name) return g.fail('Already fully upgraded.');
+    const second=level===1;
+    const cost=second?t.def.up2Cost:t.def.upCost;
+    if(b.minerals<cost) return g.fail('Not enough minerals to upgrade.');
+    b.minerals-=cost;
+    const oldSupply=t.supply;
+    if(second){
+      t.level=2; t.maxHp=t.def.up2Hp; t.dmg=t.def.up2Dmg.slice();
+      t.energy=t.def.up2Energy??t.energy; t.maxEnergy=t.energy||0;
+      t.ability=t.def.up2Ability||t.ability;
+      if(t.def.up2Range) t.range=t.def.up2Range;
+      t.supply=t.def.up2Supply??t.supply;
+    } else {
+      t.level=1; t.upgraded=true; t.maxHp=t.def.upHp; t.dmg=t.def.upDmg.slice();
+      t.energy=t.def.upEnergy??t.energy; t.maxEnergy=t.energy||0;
+      t.ability=t.def.upgradeAbility||t.ability;
+      if(t.def.upRange) t.range=t.def.upRange;
+      t.supply=t.def.upSupply??t.supply;
+    }
+    t.hp=t.maxHp;
+    b.supplyUsed+=t.supply-oldSupply;
+    g.emit('upgrade',{tower:t,level:t.level});
     return true;
   }
   CmdSellTower(t){
     const g=this.game,b=g.board;
     if(g.currentPhase!==Phase.BUILD) return g.fail('Sell during the build phase.');
     const i=b.towers.indexOf(t); if(i<0) return false;
-    const refund=Math.round((t.def.cost+(t.upgraded?t.def.upCost:0))*ECON.sellRefund);
-    b.minerals+=refund; b.supplyUsed-=t.def.supply; b.towers.splice(i,1);
+    let spent=t.def.cost;
+    if(t.level>=1) spent+=t.def.upCost;
+    if(t.level>=2) spent+=t.def.up2Cost;
+    const refund=Math.round(spent*ECON.sellRefund);
+    b.minerals+=refund; b.supplyUsed-=t.supply; b.towers.splice(i,1);
     if(b.cell(t.col,t.row)) b.cell(t.col,t.row).tower=null;
     g.emit('sell',{tower:t,refund});
     return refund;
@@ -368,7 +388,8 @@ export class Game {
     const cx=GRID.x0+col*GRID.cell+GRID.cell/2;
     const cy=GRID.y0+row*GRID.cell+GRID.cell/2;
     return {
-      uid:UID++,def:bp,tier:bp.tier,upgraded,col,row,x:cx,y:cy,
+      uid:UID++,def:bp,tier:bp.tier,upgraded,level:upgraded?1:0,col,row,x:cx,y:cy,
+      supply:bp.supply,
       hp:upgraded?bp.upHp:bp.hp,maxHp:upgraded?bp.upHp:bp.hp,
       shield:0,maxShield:0,energy:upgraded?(bp.upEnergy??bp.energy):bp.energy,
       maxEnergy:(upgraded?bp.upEnergy:bp.energy)||0,active:false,

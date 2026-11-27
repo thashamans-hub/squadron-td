@@ -188,17 +188,18 @@ export const UI={
   inspectTower(t,tier){
     const ab=t.ability;
     $('#inspectPanel').innerHTML=`
-      <h3 style="color:${t.color}">${t.name} <small style="color:var(--gold)">→ ${t.up}</small></h3>
-      <div class="desc">Tier ${t.tier} blueprint. Sourced from the Squadron TD community wiki.</div>
-      <div class="row"><span>Cost / Upgrade</span><span>${t.cost}m / ${t.upCost}m</span></div>
-      <div class="row"><span>Health</span><span>${t.hp} → ${t.upHp}</span></div>
-      <div class="row"><span>Damage</span><span>${t.dmg[0]}-${t.dmg[1]} → ${t.upDmg[0]}-${t.upDmg[1]}</span></div>
+      <h3 style="color:${t.color}">${t.name} <small style="color:var(--gold)">→ ${t.up}${t.up2Name?' → '+t.up2Name:''}</small></h3>
+      <div class="desc">Tier ${t.tier} blueprint. Sourced from the archived community wiki.</div>
+      <div class="row"><span>Cost / upgrades</span><span>${t.cost}m / ${t.upCost}m${t.up2Name?' / '+t.up2Cost+'m':''}</span></div>
+      <div class="row"><span>Health</span><span>${t.hp} → ${t.upHp}${t.up2Name?' → '+t.up2Hp:''}</span></div>
+      <div class="row"><span>Damage</span><span>${t.dmg[0]}-${t.dmg[1]} → ${t.upDmg[0]}-${t.upDmg[1]}${t.up2Name?' → '+t.up2Dmg[0]+'-'+t.up2Dmg[1]:''}</span></div>
       <div class="row"><span>Attack speed</span><span>${t.as.toFixed(2)}/s</span></div>
       <div class="row"><span>Range</span><span>${t.upRange||t.range}</span></div>
       <div class="row"><span>Damage type</span><span style="color:${DAMAGE_TYPES[t.dmgType].color}">${t.dmgType}</span></div>
       <div class="row"><span>Armor type</span><span style="color:${ARMOR_TYPES[t.armor].color}">${t.armor}</span></div>
       <div class="row"><span>Supply</span><span>${t.supply}</span></div>
-      ${ab?`<div class="ability"><b>${ab.name}</b>${ab.desc}${t.upgradeAbility&&t.upgradeAbility.name!==ab.name?`<br><br><b>${t.upgradeAbility.name} (upgrade)</b>${t.upgradeAbility.desc}`:''}</div>`:''}
+      ${ab?`<div class="ability"><b>${ab.name}</b>${ab.desc}${t.upgradeAbility&&t.upgradeAbility.name!==ab.name?`<br><br><b>${t.upgradeAbility.name} (upgrade)</b>${t.upgradeAbility.desc}`:''}${t.up2Ability?`<br><br><b>${t.up2Ability.name} (final)</b>${t.up2Ability.desc}`:''}</div>`:''}
+      ${t.up2Name?`<div class="desc" style="margin-top:6px">Final upgrade: <b style="color:var(--gold)">${t.up2Name}</b></div>`:''}
     `;
   },
 
@@ -775,11 +776,12 @@ export const UI={
       }
       if(cell&&cell.tower){
         this.selectedTower=cell.tower;
-        this.toast(`Selected ${cell.tower.def.name}${cell.tower.upgraded?' (upgraded)':''}. Click it again to upgrade.`);
-        if(this.game.currentPhase===Phase.BUILD &&
-           this.game.minerals>=cell.tower.def.upCost && !cell.tower.upgraded){
-          this.game.commands.CmdUpgradeTower(cell.tower);
-          this.updateHUD();
+        const lv=cell.tower.level||0;
+        const stage=lv===0?cell.tower.def.up:lv===1?cell.tower.def.up2Name:null;
+        this.toast(`Selected ${cell.tower.def.name}${stage?' → '+stage:''}. Click again to upgrade.`);
+        if(this.game.currentPhase===Phase.BUILD&&stage){
+          const cost=lv===0?cell.tower.def.upCost:cell.tower.def.up2Cost;
+          if(this.game.minerals>=cost){ this.game.commands.CmdUpgradeTower(cell.tower); this.updateHUD(); }
         }
       }
     });

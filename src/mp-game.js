@@ -159,7 +159,7 @@ export class MPGame {
         b.minerals-=bp.cost; b.supplyUsed+=bp.supply;
         const x=GRID.x0+col*GRID.cell+GRID.cell/2, y=GRID.y0+row*GRID.cell+GRID.cell/2;
         const t={uid:Math.floor(rnd(1,1e9)),def:bp,tier:bp.tier,col,row,x,y,
-          hp:bp.hp,maxHp:bp.hp,upgraded:false,shield:0,energy:bp.energy||0,
+          hp:bp.hp,maxHp:bp.hp,upgraded:false,level:0,supply:bp.supply,shield:0,energy:bp.energy||0,
           maxEnergy:bp.energy||0,ability:bp.ability,dmg:bp.dmg.slice(),range:bp.range,
           dmgType:bp.dmgType,armor:bp.armor,color:bp.color,glyph:bp.glyph,active:false};
         b.cell(col,row).tower=t; b.towers.push(t);
@@ -168,19 +168,35 @@ export class MPGame {
       }
       case 'upgrade': {
         if(!build) return this.no(p,'Upgrade during the build phase.');
-        const t=b.towers.find(x=>x.uid===args.uid); if(!t||t.upgraded||b.minerals<t.def.upCost) return this.no(p,'Cannot upgrade.');
-        b.minerals-=t.def.upCost; t.upgraded=true; t.maxHp=t.def.upHp; t.hp=t.maxHp;
-        t.dmg=t.def.upDmg.slice(); t.energy=t.def.upEnergy??t.energy;
-        t.ability=t.def.upgradeAbility||t.def.ability;
-        if(t.def.upRange) t.range=t.def.upRange;
-        this.emit('upgrade',{player:p.id}); return {ok:true};
+        const t=b.towers.find(x=>x.uid===args.uid); if(!t) return this.no(p,'Unknown tower.');
+        const level=t.level||0;
+        if(level>=2||!t.def.up2Name) return this.no(p,'Already fully upgraded.');
+        const second=level===1, cost=second?t.def.up2Cost:t.def.upCost;
+        if(b.minerals<cost) return this.no(p,'Not enough minerals.');
+        b.minerals-=cost;
+        const oldSupply=t.supply;
+        if(second){
+          t.level=2; t.maxHp=t.def.up2Hp; t.hp=t.maxHp; t.dmg=t.def.up2Dmg.slice();
+          t.energy=t.def.up2Energy??t.energy; t.ability=t.def.up2Ability||t.ability;
+          if(t.def.up2Range) t.range=t.def.up2Range;
+          t.supply=t.def.up2Supply??t.supply;
+        } else {
+          t.level=1; t.upgraded=true; t.maxHp=t.def.upHp; t.hp=t.maxHp;
+          t.dmg=t.def.upDmg.slice(); t.energy=t.def.upEnergy??t.energy;
+          t.ability=t.def.upgradeAbility||t.def.ability;
+          if(t.def.upRange) t.range=t.def.upRange;
+          t.supply=t.def.upSupply??t.supply;
+        }
+        b.supplyUsed+=t.supply-oldSupply;
+        this.emit('upgrade',{player:p.id,level:t.level}); return {ok:true};
       }
       case 'sell': {
         if(!build) return this.no(p,'Sell during the build phase.');
         const i=b.towers.findIndex(x=>x.uid===args.uid); if(i<0) return this.no(p,'Unknown tower.');
         const t=b.towers[i];
-        const refund=Math.round((t.def.cost+(t.upgraded?t.def.upCost:0))*ECON.sellRefund);
-        b.minerals+=refund; b.supplyUsed-=t.def.supply; b.towers.splice(i,1);
+        let spent=t.def.cost; if(t.level>=1) spent+=t.def.upCost; if(t.level>=2) spent+=t.def.up2Cost;
+        const refund=Math.round(spent*ECON.sellRefund);
+        b.minerals+=refund; b.supplyUsed-=t.supply; b.towers.splice(i,1);
         if(b.cell(t.col,t.row)) b.cell(t.col,t.row).tower=null;
         this.emit('sell',{player:p.id,refund}); return {ok:true,refund};
       }
@@ -626,8 +642,9 @@ export class MPGame {
         ssLevel:p.board.ssLevel,kills:p.kills,leaks:p.leaks,
         towers:p.board.towers.map(t=>({uid:t.uid,col:t.col,row:t.row,x:t.x,y:t.y,
           name:t.def.name,up:t.def.up,glyph:t.glyph,color:t.color,tier:t.tier,
-          upgraded:t.upgraded,dmg:t.dmg,cost:t.def.cost,upCost:t.def.upCost,
-          dmgType:t.def.dmgType,armor:t.armor,range:t.range,supply:t.def.supply,
+          upgraded:t.upgraded,level:t.level||0,dmg:t.dmg,cost:t.def.cost,upCost:t.def.upCost,
+          up2Name:t.def.up2Name,up2Cost:t.def.up2Cost,up:t.def.up,
+          dmgType:t.def.dmgType,armor:t.armor,range:t.range,supply:t.supply,
           def:{name:t.def.name,up:t.def.up,cost:t.def.cost,upCost:t.def.upCost,supply:t.def.supply},
           ability:t.ability?{name:t.ability.name,desc:t.ability.desc}:null}))
       })),
