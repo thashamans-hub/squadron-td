@@ -11,6 +11,7 @@ import { MAP_META, PATCH_NOTES, GAME_VARIANTS, HOW_TO_PLAY } from './official.js
 import { Profile, ACHIEVEMENTS } from './profile.js';
 import { ReplayRecorder, Replay, downloadReplay } from './replay.js';
 import { loadCareer, saveCareer, levelOf, xpProgress, unlockLevel, isUnlocked, awardMatch } from './progression.js';
+import { screenToGrid, GRID_MASK, ISO_CONFIG } from './iso.js';
 
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
@@ -58,6 +59,7 @@ export const UI={
     $('#chatInput').addEventListener('keydown',e=>{
       if(e.key==='Enter'){ e.preventDefault(); this.sendChat(); }
     });
+    $('#calcOpen').onclick=()=>this.showCalc();
     $('#closeCalc').onclick=()=>$('#calcScreen').classList.add('hidden');
     $('#coachBtn').onclick=()=>this.showCoach(true);
     $('#closeCoach').onclick=()=>this.showCoach(false);
@@ -774,10 +776,6 @@ export const UI={
     $('#supplyBtn').disabled=!build||g.minerals<uc||g.supplyMax>=ECON.maxSupply;
     $('#ssUpBtn').innerHTML=`<b>SECURITY SYSTEM UPGRADE</b> ${ec}g<small>+${ECON.ssUpgradeHp} HP · +4 income</small>`;
     $('#ssUpBtn').disabled=g.gas<ec;
-    $('#ccWorkers').textContent=g.workers;
-    $('#ccArmor').textContent=(this.mpMode?(g.ssOrbs?.[g.self?.team]?.blue||0):(g.ssOrbs?.blue||0));
-    $('#ccSpeed').textContent=g.board.speedLevel||0;
-    $('#ccGasRate').textContent=rate;
     const orbState=this.mpMode?(g.players?.find(p=>p.id===this.mp?.id)?.team||'A'):null;
     for(const c of ['red','blue','green']){
       const owned=this.mpMode?(g.ssOrbs?.[orbState]?.[c]||0):(g.ssOrbs?.[c]||0);
@@ -795,9 +793,7 @@ export const UI={
       <div class="tag">DR ${Math.round(w.dr*100)}%</div>
       <div style="margin-top:6px">Next: <b>${getWave(g.wave+1).name}</b></div>
       <div style="margin-top:4px;color:var(--gold)">COUNTER: <b style="color:${DAMAGE_TYPES[this.bestDamage(w.armor)].color}">${this.bestDamage(w.armor)}</b></div>
-      <button id="calcOpen" class="ghost-btn" style="width:100%;margin-top:6px;padding:4px">TOWER CALC</button>
     `;
-    const calcBtn=$('#calcOpen'); if(calcBtn) calcBtn.onclick=()=>this.showCalc();
   },
 
   bindHudButtons(){
@@ -977,8 +973,7 @@ export const UI={
     const sx=e.clientX-rect.left, sy=e.clientY-rect.top;
     const {s,ox,oy}=getView(rect.width,rect.height);
     const wx=(sx-ox)/s, wy=(sy-oy)/s;
-    if(wx<GRID.x0||wx>=GRID.x0+GRID.cols*GRID.cell||wy<GRID.y0||wy>=GRID.y0+GRID.rows*GRID.cell) return null;
-    return {col:Math.floor((wx-GRID.x0)/GRID.cell),row:Math.floor((wy-GRID.y0)/GRID.cell)};
+    return screenToGrid(wx,wy);
   },
 
   bindKeys(){

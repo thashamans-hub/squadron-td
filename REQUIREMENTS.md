@@ -63,6 +63,8 @@
 | FR-57 | Veteran mutator (creep scaling + 50% gas) | Implemented |
 | FR-58 | SC2-style diamond floor/blue grid and War Center command card | Implemented |
 | FR-59 | Original listing screenshots as select/arena/command-card backdrop | Implemented |
+| FR-60 | Exact isometric 8×10 grid projection and inverse mouse mapping | Implemented |
+| FR-61 | SC2-style 46px header / 256px sidebars / stage HUD | Implemented |
 | FR-42 | Pixel-space range/aggro conversion from grid-cell data | Implemented |
 | FR-43 | Ability parity between solo and authoritative multiplayer | Implemented |
 | FR-44 | Targeting priority transmitted to the authoritative host | Implemented |

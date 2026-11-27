@@ -40,6 +40,10 @@ The solo and online simulations now share the same rules:
 
 ## Visual fidelity
 
+The build grid uses the exact isometric 2.5D projection from the original:
+origin ratios 0.48/0.44, tile 54×31 px, 8×10 cells with a buildable mask, and the
+same inverse matrix for mouse-to-cell snapping (`src/iso.js`).
+
 The arena is drawn from the original map screenshots: diamond metal floor plates,
 bright blue build-grid lines, a side wall with red status lights, a green-glowing
 War Center and the Security System/warp gate. The bottom command card mirrors the

@@ -6,6 +6,7 @@
    ============================================================ */
 import { WAVES, SENDS, ECON, BUILDERS, getBuilder, getWave, gasCapFor, orbCost, SS_ORBS } from './data.js';
 import { Phase, GRID, UnitEntity, DamageCalculator, SecuritySystem, PlayerBoard } from './engine.js';
+import { getCellCenter, screenToGrid, ISO_CONFIG, GRID_MASK } from './iso.js';
 
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -157,12 +158,13 @@ export class MPGame {
         if(!build) return this.no(p,'Build during the build phase.');
         const {col,row,tier}=args;
         if(col<0||col>=GRID.cols||row<0||row>=GRID.rows) return this.no(p,'Invalid cell.');
+        if(GRID_MASK[row]?.[col]!==1) return this.no(p,'Cell is not buildable.');
         if(b.cell(col,row).tower) return this.no(p,'Cell occupied.');
         const bp=p.builder.towers[tier]; if(!bp) return this.no(p,'Unknown tower.');
         if(b.minerals<bp.cost) return this.no(p,'Not enough minerals.');
         if(b.supplyLeft<bp.supply) return this.no(p,'Not enough supply.');
         b.minerals-=bp.cost; b.supplyUsed+=bp.supply;
-        const x=GRID.x0+col*GRID.cell+GRID.cell/2, y=GRID.y0+row*GRID.cell+GRID.cell/2;
+        const {x,y}=getCellCenter(col,row);
         const t={uid:Math.floor(rnd(1,1e9)),def:bp,tier:bp.tier,col,row,x,y,
           hp:bp.hp,maxHp:bp.hp,upgraded:false,level:0,supply:bp.supply,shield:0,energy:bp.energy||0,
           maxEnergy:bp.energy||0,ability:bp.ability,dmg:bp.dmg.slice(),range:bp.range,

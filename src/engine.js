@@ -15,6 +15,7 @@
    ============================================================ */
 import { BUILDERS, WAVES, SENDS, ECON, DAMAGE_TYPES, damageMultiplier, getBuilder,
          MUTATORS, TARGETING_MODES, DIFFICULTIES, getWave, gasCapFor, orbCost, SS_ORBS } from './data.js';
+import { getCellCenter, screenToGrid, ISO_CONFIG, GRID_MASK } from './iso.js';
 
 const rnd = (a,b)=>a+Math.random()*(b-a);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
@@ -26,7 +27,7 @@ export const Phase = {
   ROUND_END:'RoundEndPhase', GAMEOVER:'GameOver'
 };
 
-export const GRID = { cols:8, rows:14, x0:165, y0:30, cell:40 };
+export const GRID = { cols:8, rows:10 };
 
 /* ---------------- static damage helper ---------------- */
 export class DamageCalculator {
@@ -206,7 +207,8 @@ export class CommandManager {
     const g=this.game,b=g.board;
     if(g.currentPhase!==Phase.BUILD) return g.fail('Towers can only be placed in the build phase.');
     if(col<0||col>=GRID.cols||row<0||row>=GRID.rows) return false;
-    if(!b.cell(col,row)||b.cell(col,row).tower) return g.fail('That grid cell is occupied.');
+    if(!b.cell(col,row)||GRID_MASK[row]?.[col]!==1) return g.fail('That cell is not buildable.');
+    if(b.cell(col,row).tower) return g.fail('That grid cell is occupied.');
     if(tier<0||tier>5) return g.fail('Unknown tower blueprint.');
     const bp=g.builder.towers[tier];
     if(b.minerals<bp.cost) return g.fail('Not enough minerals.');
@@ -409,8 +411,7 @@ export class Game {
   selectTier(i){ this.selectedTier=(this.selectedTier===i?-1:i); }
 
   makeTower(bp,col,row,upgraded=false){
-    const cx=GRID.x0+col*GRID.cell+GRID.cell/2;
-    const cy=GRID.y0+row*GRID.cell+GRID.cell/2;
+    const {x:cx,y:cy}=getCellCenter(col,row);
     return {
       uid:UID++,def:bp,tier:bp.tier,upgraded,level:upgraded?1:0,col,row,x:cx,y:cy,
       supply:bp.supply,
@@ -681,7 +682,7 @@ export class Game {
       const target=u.target;
       if(!target){ this.moveTowardObjective(u,lane,dt); continue; }
       const d=dist(u,target);
-      if(d<=u.range*GRID.cell){
+      if(d<=u.range+0.1){
         if(u.cd<=0){
           u.cd=1/(u.as*(1+u.buff('as')+u.asBurst));
           this.attack(u,target,lane,which);

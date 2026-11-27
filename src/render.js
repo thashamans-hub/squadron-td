@@ -3,6 +3,7 @@
    ============================================================ */
 import { WAVES, DAMAGE_TYPES, ARMOR_TYPES, SENDS } from './data.js';
 import { GRID, Phase } from './engine.js';
+import { getCellCenter, screenToGrid, ISO_CONFIG, GRID_MASK } from './iso.js';
 
 const TAU=Math.PI*2;
 const stars=Array.from({length:140},()=>({
@@ -54,9 +55,8 @@ export function setupCanvas(canvas){
 
 /* The arena is inset so the build/send panels never cover the Security Systems. */
 export function getView(w,h){
-  const side=window.innerWidth<760?120:window.innerWidth<1100?200:246;
-  const s=Math.max(0.12,Math.min((w-side*2)/1000,(h-170)/600));
-  const ox=(w-1000*s)/2, oy=(h-600*s)/2+22;
+  const s=Math.max(0.12,Math.min(w/1000,h/600));
+  const ox=(w-1000*s)/2, oy=(h-600*s)/2;
   return {s,ox,oy};
 }
 
@@ -187,24 +187,25 @@ function drawLane(ctx,game){
 /* ---------------- build tiles ---------------- */
 function drawBuildTiles(ctx,game){
   const show=game.currentPhase===Phase.BUILD;
+  const hw=ISO_CONFIG.tileW*0.5, hh=ISO_CONFIG.tileH*0.5;
   for(let c=0;c<GRID.cols;c++) for(let r=0;r<GRID.rows;r++){
-    const x=GRID.x0+c*GRID.cell+GRID.cell/2;
-    const y=GRID.y0+r*GRID.cell+GRID.cell/2;
+    if(GRID_MASK[r][c]!==1) continue;
+    const {x,y}=getCellCenter(c,r);
     const t=game.board.cell(c,r).tower;
     const hover=game.hoverTile&&game.hoverTile.col===c&&game.hoverTile.row===r;
     ctx.save();
     if(t){
       drawTower(ctx,t,game,hover);
     } else if(show){
-      ctx.globalAlpha=hover?0.95:0.55;
-      ctx.fillStyle=hover?'#2f7cff55':'#12335a55';
-      ctx.beginPath();ctx.moveTo(x,y-20);ctx.lineTo(x+20,y);ctx.lineTo(x,y+20);ctx.lineTo(x-20,y);ctx.closePath();ctx.fill();
+      ctx.globalAlpha=hover?0.95:0.5;
+      ctx.fillStyle=hover?'#2f7cff55':'#12335a44';
+      ctx.beginPath();ctx.moveTo(x,y-hh);ctx.lineTo(x+hw,y);ctx.lineTo(x,y+hh);ctx.lineTo(x-hw,y);ctx.closePath();ctx.fill();
       ctx.strokeStyle=hover?'#6ab4ff':'#2f6cc0';
       ctx.lineWidth=hover?2:1;
       ctx.stroke();
       ctx.globalAlpha=hover?1:0.5;
       ctx.strokeStyle=hover?'#6ab4ff':'#2f6cc0';
-      ctx.beginPath();ctx.moveTo(x-7,y);ctx.lineTo(x+7,y);ctx.moveTo(x,y-7);ctx.lineTo(x,y+7);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(x-6,y);ctx.lineTo(x+6,y);ctx.moveTo(x,y-6);ctx.lineTo(x,y+6);ctx.stroke();
       ctx.globalAlpha=1;
     }
     ctx.restore();

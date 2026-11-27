@@ -49,6 +49,14 @@
   - Kvalitet: `npm test` med 17 headless regressionstester (alla gröna).
   - README/REQUIREMENTS/MEGA_PLAN/CHANGELOG uppdaterade.
 
+## 2026-11-27 - Isometric Grid & SC2 HUD Pass
+- **Squadron TD (live)**
+  - Exakt isometrisk 2.5D-projektion fran anvandaren: origin 0.48/0.44,
+    tileW 54, tileH 31, 8x10 rutor, invers matris for musklick, GRID_MASK.
+  - Hela granssnittet ombyggt efter SC2-designen: 46px topp, 256px paneler,
+    stage med HP-bardar, lobby med builder-tabs och 6 tornkort.
+  - npm test 34/34, browser-smoke utan fel.
+
 ## 2026-11-27 - Video Analysis Pass
 - **Squadron TD (live)**
   - Djupare analys av YouTube-klippet (kapitel + maxres-thumbnail):
