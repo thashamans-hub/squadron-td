@@ -49,6 +49,13 @@
   - Kvalitet: `npm test` med 17 headless regressionstester (alla gröna).
   - README/REQUIREMENTS/MEGA_PLAN/CHANGELOG uppdaterade.
 
+## 2026-11-27 - Squadron TD Deep Check
+- **Squadron TD (live)**
+  - Rattade kvarvarande felaktiga tornnamn (Celestial, Elemental, Custom, Random Custom).
+  - Spell-vs-Psionic ger nu exakt 0 skada (tidigare minst 0,2).
+  - Yggdrasil har 3 steg: Tree of Life → Tree of Knowledge.
+  - Ny regresstest: 30/30 grona.
+
 ## 2026-11-27 - Squadron TD Endless & Coach
 - **Squadron TD (live)**
   - Endlosa vager efter 31 (Crazed Sheep vid 32), bossar och skalning.

@@ -125,7 +125,7 @@ export const BUILDERS = [
       dmg:[67,83],upDmg:[119,125],as:1.0,range:5.5,cost:200,upCost:260,energy:15,
       ability:ab('Energy Blast','Each attack costs 3 energy for +65 spell damage.','blast',65,0,3,5.5),
       upgradeAbility:ab('Magic Amplification','Nearby allies regenerate +1 energy/s (2 stacks).','auraEnergy',1,0,0,6)}),
-    T('Dark Seer','Fenix',6,{glyph:'☀',color:'#ffd166',dmgType:'Magic',armor:'Armored',hp:1050,upHp:1700,
+    T('Seer of Darkness','Fenix',6,{glyph:'☀',color:'#ffd166',dmgType:'Magic',armor:'Armored',hp:1050,upHp:1700,
       dmg:[127,140],upDmg:[127,272],as:1.0,range:2,cost:345,upCost:400,energy:20,
       ability:ab('Energy Shield','70% damage reduction on hits over 30 damage for 2 energy.','dr',0.7,0.5,2,0),
       upgradeAbility:ab('Energy Frenzy','Each attack deals 40 additional damage.','blast',40,0,0,2)})
@@ -201,7 +201,8 @@ export const BUILDERS = [
     T('Halfbreed','Hercules',5,{glyph:'♒',color:'#66c9c0',dmgType:'Magic',armor:'Light',hp:1250,upHp:2100,
       dmg:[110,140],upDmg:[190,230],as:1.0,range:5.5,cost:235,upCost:295,
       ability:ab('Tidal Bolt','Splash damage on impact.','splash',0.5,0,0,5.5)}),
-    T('Yggdrasil','Tree of Knowledge',6,{glyph:'🌳',color:'#8ce07a',dmgType:'Chaos',armor:'Massive',hp:2400,upHp:4000,
+    T('Yggdrasil','Tree of Life',6,{glyph:'🌳',color:'#8ce07a',dmgType:'Chaos',armor:'Massive',hp:2400,upHp:3200,
+      up2Name:'Tree of Knowledge',up2Hp:4000,up2Dmg:[250,330],up2Cost:480,
       dmg:[170,220],upDmg:[250,320],as:1.0,range:5,cost:320,upCost:390,supply:4,
       ability:ab('World Tree Aura','Nearby allies +20% attack speed and regeneration.','auraAs',0.2,0,0,6)})
   ]
@@ -237,18 +238,18 @@ export const BUILDERS = [
   towers:[
     T('Cherub','Seraphim',1,{glyph:'✦',color:'#ffe9a8',dmgType:'Magic',armor:'Light',hp:90,upHp:280,
       dmg:[9,13],upDmg:[24,30],as:1.1,range:4,cost:25,upCost:80}),
-    T('Saint','Adept',2,{glyph:'✧',color:'#fff0b8',dmgType:'Magic',armor:'Armored',hp:300,upHp:760,
+    T('Spirit','Daemon',2,{glyph:'✧',color:'#fff0b8',dmgType:'Magic',armor:'Armored',hp:300,upHp:760,
       dmg:[24,32],upDmg:[58,72],as:1,range:4,cost:70,upCost:130,
       ability:ab('Holy Nova','Area damage around target.','splash',0.4,0,0,4)}),
-    T('Templar','Archangel',3,{glyph:'⚜',color:'#ffe27a',dmgType:'Piercing',armor:'Armored',hp:560,upHp:1150,
+    T('Saint','Celestian',3,{glyph:'⚜',color:'#ffe27a',dmgType:'Piercing',armor:'Armored',hp:560,upHp:1150,
       dmg:[48,62],upDmg:[100,120],as:1.1,range:5,cost:115,upCost:170}),
-    T('Celestian','Theos',4,{glyph:'☼',color:'#ffcf5c',dmgType:'Normal',armor:'Massive',hp:950,upHp:1650,
+    T('Vanguard','Templar',4,{glyph:'☼',color:'#ffcf5c',dmgType:'Normal',armor:'Massive',hp:950,upHp:1650,
       dmg:[85,110],upDmg:[150,185],as:1,range:1,cost:175,upCost:230,
       ability:ab('Blessed','+15% attack speed to nearby allies.','auraAs',0.15,0,0,5)}),
-    T('Prophet','Archangel',5,{glyph:'✺',color:'#ffe999',dmgType:'Magic',armor:'Light',hp:1150,upHp:1950,
+    T('Prophet','Auror',5,{glyph:'✺',color:'#ffe999',dmgType:'Magic',armor:'Light',hp:1150,upHp:1950,
       dmg:[115,145],upDmg:[195,235],as:1.05,range:6,cost:235,upCost:295,
       ability:ab('Smite','+25% spell damage taken by target.','amp',0.25,4,0,6)}),
-    T('Deity','Zeus',6,{glyph:'⚡',color:'#fff3c4',dmgType:'Chaos',armor:'Armored',hp:2000,upHp:3300,
+    T('Deity','Theos',6,{glyph:'⚡',color:'#fff3c4',dmgType:'Chaos',armor:'Armored',hp:2000,upHp:3300,
       dmg:[175,220],upDmg:[250,320],as:1,range:6,cost:330,upCost:390,supply:4,
       ability:ab('Thunderstorm','Periodic area damage around target.','splash',0.5,0,0,6)})
   ]
@@ -374,11 +375,11 @@ export const BUILDERS = [
   passive:'Custom — choose towers from any unlocked builder. No builder passive.',
   flavor:'A flexible builder. Mix towers from every builder to cover all damage and armor types.',
   towers:[
-    T('Evil Spirit','Wraith',1,{glyph:'✧',color:'#9d8bff',dmgType:'Magic',armor:'Biological',hp:75,upHp:230,
-      dmg:[4,6],upDmg:[16,22],as:3,range:5.5,cost:25,upCost:85}),
+    T('Spectre','Wraith',1,{glyph:'✧',color:'#9d8bff',dmgType:'Magic',armor:'Biological',hp:75,upHp:230,
+      dmg:[4,5],upDmg:[14,20],as:3,range:5,cost:25,upCost:90}),
     T('Zergling Warrior','Zergling Beast',2,{glyph:'❰',color:'#b6e26b',dmgType:'Normal',armor:'Light',hp:55,upHp:430,
       dmg:[6,7],upDmg:[20,24],as:1.2,range:1,cost:10,upCost:80,supply:0.5}),
-    T('Proton','Apostle',3,{glyph:'⚡',color:'#ffe066',dmgType:'Chaos',armor:'Light',hp:100,upHp:560,
+    T('Proton','Adept',3,{glyph:'⚡',color:'#ffe066',dmgType:'Chaos',armor:'Light',hp:100,upHp:560,
       dmg:[13,13],upDmg:[99,100],as:1.25,range:2.5,cost:20,upCost:120,energy:20,
       ability:ab('Energy Catalyst','+400% attack speed for 1 second.','asBuff',4,1,20,0)}),
     T('Gore','Medusa',4,{glyph:'☣',color:'#8fd45a',dmgType:'Magic',armor:'Light',hp:325,upHp:820,
@@ -417,7 +418,7 @@ export const BUILDERS = [
   passive:'Random Custom — receives an identical random custom builder which rotates every 4 waves.',
   flavor:'Prestige 5 builder. A rotating mix of unlocked towers with a value limit.',
   towers:[
-    T('Evil Spirit','Mercurial',1,{glyph:'✧',color:'#9d8bff',dmgType:'Magic',armor:'Biological',hp:75,upHp:440,
+    T('Spectre','Mercurial',1,{glyph:'✧',color:'#9d8bff',dmgType:'Magic',armor:'Biological',hp:75,upHp:440,
       dmg:[4,5],upDmg:[35,40],as:3,range:5,cost:25,upCost:240}),
     T('Zergling Warrior','Zergling Beast',2,{glyph:'❰',color:'#b6e26b',dmgType:'Normal',armor:'Light',hp:55,upHp:430,
       dmg:[6,7],upDmg:[20,24],as:1.2,range:1,cost:10,upCost:80,supply:0.5}),

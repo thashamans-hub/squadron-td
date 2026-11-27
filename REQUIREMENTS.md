@@ -53,6 +53,8 @@
 | FR-47 | Co-op and 1v1 lobby modes (solo + MP) | Implemented |
 | FR-48 | Replay import from JSON | Implemented |
 | FR-49 | In-match COACH advisor | Implemented |
+| FR-50 | Wiki-verified tower names across all 15 builders | Implemented |
+| FR-51 | Spell vs Psionic deals exactly 0 damage | Implemented |
 | FR-42 | Pixel-space range/aggro conversion from grid-cell data | Implemented |
 | FR-43 | Ability parity between solo and authoritative multiplayer | Implemented |
 | FR-44 | Targeting priority transmitted to the authoritative host | Implemented |

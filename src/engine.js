@@ -31,7 +31,9 @@ export const GRID = { cols:8, rows:14, x0:165, y0:30, cell:40 };
 /* ---------------- static damage helper ---------------- */
 export class DamageCalculator {
   static calculate(base, attackType, armorType, modifiers=1){
-    return Math.max(0.2, base * damageMultiplier(attackType,armorType) * modifiers);
+    const mult=damageMultiplier(attackType,armorType);
+    if(mult===0) return 0; // Spell vs Psionic
+    return Math.max(0.2, base * mult * modifiers);
   }
 }
 

@@ -179,8 +179,8 @@ Additional stats and rules came from the archived community wiki (Fandom, via th
 Jina text proxy), Namu Wiki, the standardof.net Ghost Builder guide and the Reddit
 beginner guide. The exact damage/armor chart now uses all six damage types
 (Piercing/Normal/Magic/Siege/Chaos/Spell) and six armor types
-(Massive/Light/Armored/Mechanical/Biological/Psionic/Heroic); Spell deals 0 to
-Psionic. Tower names and upgrade paths follow the archived builder pages, and Ghost
+(Massive/Light/Armored/Mechanical/Biological/Psionic/Heroic — the wiki text says
+"six" but its table lists seven); Spell deals exactly 0 to Psionic. Tower names and upgrade paths follow the archived builder pages, and Ghost
 tier 1/2 support the original three-stage upgrades (Spectre → Wraith → Mercurial).
 
 This is an independent tribute implementation with original vector visuals — it does
