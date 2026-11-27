@@ -28,6 +28,8 @@ export class MPGame {
     this.combatClock=0;
     this.spawnQueue=[];
     this.events=[];
+    this.eventSeq=0;
+    this.eventCursors=new Map();
     this.chat=[];
     this.over=false;
     this.winner=null;
@@ -35,7 +37,11 @@ export class MPGame {
     this.botTimer=0;
   }
 
-  emit(type,data){ this.events.push({type,data,t:Math.round(this.time*100)/100}); if(this.events.length>200) this.events.shift(); }
+  emit(type,data){
+    const e={id:++this.eventSeq,type,data,t:Math.round(this.time*100)/100};
+    this.events.push(e);
+    if(this.events.length>400) this.events.shift();
+  }
   get humanCount(){ return this.players.filter(p=>!p.bot).length; }
 
   addPlayer(name,builderId='ghost',bot=false){
@@ -45,7 +51,7 @@ export class MPGame {
     const p={
       id:'p'+this.nextId++, name:name||('Player '+this.nextId), team,
       builderId:builderId||'ghost', builder:getBuilder(builderId||'ghost'),
-      ready:!!bot, bot:!!bot, connected:!bot,
+      ready:!!bot, bot:!!bot, connected:!bot, targeting:'closest',
       board:new PlayerBoard(team==='A'?'player':'enemy'),
       lastSeen:Date.now(), sends:[], leaks:0, kills:0
     };
@@ -61,12 +67,16 @@ export class MPGame {
   }
 
   removePlayer(id){
-    const i=this.players.findIndex(p=>p.id===id);
-    if(i<0) return;
-    this.players.splice(i,1);
+    const p=this.players.find(x=>x.id===id);
+    if(!p) return;
+    if(this.phase!==Phase.LOBBY){
+      p.bot=true; p.connected=false; p.ready=true;
+      this.emit('botTakeover',{id,name:p.name});
+      return;
+    }
+    this.players.splice(this.players.indexOf(p),1);
     delete this.lanes[id];
     this.emit('leave',{id});
-    if(this.phase!==Phase.LOBBY&&this.players.filter(p=>!p.bot).length===0){ this.over=true; this.phase=Phase.GAMEOVER; }
   }
 
   rejoin(id,name){
@@ -111,6 +121,24 @@ export class MPGame {
   }
 
   teamOf(id){ const p=this.players.find(x=>x.id===id); return p?p.team:null; }
+
+  /* Blueprint abilities — identical mapping to the single-player engine. */
+  applyAbility(u,ab){
+    if(!ab) return;
+    switch(ab.type){
+      case 'evade': u.evade=ab.val; break;
+      case 'multi': u.multi=ab.val; break;
+      case 'splash': case 'aoeDot': u.splash=ab.val; break;
+      case 'blast': u.blast=ab.val; u.blastCost=ab.cost||0; break;
+      case 'lifesteal': u.lifesteal=ab.val; break;
+      case 'reflect': u.reflect=ab.val; break;
+      case 'dr': u.dr=ab.val; u.drAbility=ab.val; break;
+      case 'stun': u.stunChance=0.25; break;
+      case 'slowOnHit': u.slowOnHit=ab.val; break;
+      case 'summon': u.summonOnKill=1; break;
+      case 'asBuff': u.asBurstAbility=ab; break;
+    }
+  }
 
   /* ---------------- commands ---------------- */
   cmd(pid,type,args={}){
@@ -209,14 +237,18 @@ export class MPGame {
     const gap=w.boss?1.4:clamp(11/n,0.28,0.9);
     for(const lane of Object.values(this.lanes)){
       for(let i=0;i<n;i++) this.spawnQueue.push({t:0.8+i*gap,kind:'creep',lane:lane.id});
-      for(const p of this.players){
-        if(p.team!==lane.team) continue;
-        for(const si of p.sends){
-          const s=SENDS[si];
-          for(let k=0;k<s.count;k++) this.spawnQueue.push({t:1.5+k*0.35,kind:'send',lane:lane.id,send:s,owner:p.id});
-        }
-        p.sends=[];
+    }
+    // Sends march into an OPPONENT lane and attack that team's Security System.
+    for(const p of this.players){
+      const targets=Object.values(this.lanes).filter(l=>l.team!==p.team);
+      for(const si of p.sends){
+        const s=SENDS[si];
+        const lane=targets[Math.floor(rnd(0,targets.length))];
+        if(!lane) break;
+        for(let k=0;k<s.count;k++)
+          this.spawnQueue.push({t:1.5+k*0.35,kind:'send',lane:lane.id,send:s,owner:p.id});
       }
+      p.sends=[];
     }
     for(const p of this.players){
       const lane=this.lanes[p.id];
@@ -226,8 +258,12 @@ export class MPGame {
           kind:'fighter',name:t.def.name,glyph:t.glyph,color:t.color,hp:t.hp,
           dmg:t.dmg.slice(),as:t.def.as,range:t.range,dmgType:t.def.dmgType,
           armor:t.armor,speed:t.range<2?1.7:1.35,energy:t.energy||0,
-          maxEnergy:t.maxEnergy||0,ability:t.ability,towerRef:t
+          maxEnergy:t.maxEnergy||0,ability:t.ability,towerRef:t,
+          targeting:p.targeting||'closest'
         });
+        // Simulation parity: every blueprint ability must behave the same online.
+        this.applyAbility(u,t.ability);
+        if(p.builderId==='ancient'){ u.maxShield=30; u.shield=30; }
         lane.units.push(u);
       }
     }
@@ -260,18 +296,22 @@ export class MPGame {
     if(this.over||this.phase===Phase.LOBBY) return;
     const dt=Math.min(0.1,rawDt);
     this.time+=dt; this.phaseTime+=dt;
+    for(const lane of Object.values(this.lanes)) lane.ss.hitFlash=Math.max(0,lane.ss.hitFlash-dt*3);
 
     for(const p of this.players){
+      if(!p.bot&&Date.now()-(p.lastSeen||0)>45000){
+        p.bot=true; this.emit('botTakeover',{id:p.id,name:p.name});
+      }
       if(p.bot) this.botTick(p,dt);
+      const b=p.board;
       p.gasAcc=(p.gasAcc||0)+dt;
       while(p.gasAcc>=1){
         p.gasAcc-=1;
-        const b=p.board;
         const slow=b.workerSlow>0?0.5:1;
         b.gas+=b.workers*ECON.gasPerWorker*(1+b.gasLevel*ECON.gasUpgradeBonus)*
           (1+b.speedLevel*ECON.speedPerLevel)*slow;
-        if(b.workerSlow>0) b.workerSlow=Math.max(0,b.workerSlow-1);
       }
+      if(b.workerSlow>0) b.workerSlow=Math.max(0,b.workerSlow-dt);
     }
 
     if(this.phase===Phase.BUILD){
@@ -342,8 +382,8 @@ export class MPGame {
       const t=u.target;
       if(!t){ this.moveObjective(u,lane,dt); continue; }
       const d=dist(u,t);
-      if(d<=u.range+0.1){
-        if(u.cd<=0){ u.cd=1/u.as; this.attack(u,t,lane); }
+      if(d<=u.range*GRID.cell){
+        if(u.cd<=0){ u.cd=1/(u.as*(1+u.buff('as')+(u.asBurst||0))); this.attack(u,t,lane); }
       } else this.moveToward(u,t,dt);
     }
     for(const pr of lane.projectiles){
@@ -366,7 +406,7 @@ export class MPGame {
   applyAuras(u,units,lane){
     const ab=u.ability; if(!ab) return;
     if(!['auraAs','auraDmg','auraHp','auraHeal','auraEnergy','auraShield'].includes(ab.type)) return;
-    const r2=(ab.range||5)**2;
+    const r2=((ab.range||5)*GRID.cell)**2;
     for(const a of units){
       if(a===u||!a.alive()||a.role!==u.role) continue;
       if((a.x-u.x)**2+(a.y-u.y)**2>r2) continue;
@@ -380,11 +420,20 @@ export class MPGame {
   }
 
   findTarget(u,units){
+    const mode=u.role==='defender'?(u.targeting||'closest'):'closest';
+    const aggro=u.role==='defender'?18:8;
     let best=null,score=-Infinity;
     for(const o of units){
       if(!o.alive()||o.role===u.role) continue;
-      const d=dist(u,o); if(d>(u.role==='defender'?18:8)) continue;
-      const s=-d;
+      const d=dist(u,o); if(d>=aggro*GRID.cell) continue;
+      let s;
+      switch(mode){
+        case 'lowestHp':  s=-o.hp; break;
+        case 'highestHp': s=o.hp; break;
+        case 'lowestPct': s=-o.hp/o.maxHp; break;
+        case 'strongest': s=(o.dmg[0]+o.dmg[1])/2; break;
+        default: s=-d;
+      }
       if(s>score){ score=s; best=o; }
     }
     return best;
@@ -410,23 +459,37 @@ export class MPGame {
 
   attack(u,t,lane){
     const ab=u.ability;
-    if(ab&&!t.spellImmune&&u.energy>=(ab.cost||0)&&u.castCd<=0&&['dot','stun','amp','blast','asBuff'].includes(ab.type)){
+    if(ab&&!t.spellImmune&&u.energy>=(ab.cost||0)&&u.castCd<=0&&
+       ['dot','stun','amp','blast','asBuff','aoeDot','shield'].includes(ab.type)){
       let cast=false;
-      if(ab.type==='dot'){ t.addBuff('dot',ab.val,ab.dur); t.addBuff('slow',0.4,ab.dur); t.effects.push({type:'dot',val:ab.val,time:ab.dur,color:'#b07cff'}); cast=true; }
+      if(ab.type==='dot'){
+        t.addBuff('dot',ab.val,ab.dur); t.addBuff('slow',0.4,ab.dur);
+        t.effects.push({type:'dot',val:ab.val,time:ab.dur,color:'#b07cff'}); cast=true;
+      }
       if(ab.type==='stun'){ t.addBuff('slow',0.85,ab.dur||1); cast=true; }
       if(ab.type==='amp'){ t.addBuff('amp',ab.val,ab.dur); cast=true; }
       if(ab.type==='blast'){ u.blastPending=ab.val; cast=true; }
       if(ab.type==='asBuff'){ u.asBurst=ab.val; cast=true; }
-      if(cast){ u.energy-=ab.cost||0; u.castCd=1.4; }
+      if(ab.type==='aoeDot'){ this.area(t.x,t.y,(ab.range||6)*GRID.cell,ab.val*4,lane,u,t); cast=true; }
+      if(ab.type==='shield'){
+        let low=null,lv=1;
+        for(const a of lane.units) if(a.alive()&&a.role===u.role&&a.hp/a.maxHp<lv){lv=a.hp/a.maxHp;low=a;}
+        if(low){ low.shield=Math.min(120,low.shield+80); cast=true; }
+      }
+      if(cast){ u.energy-=(ab.cost||0); u.castCd=ab.type==='dot'?3:1.4; }
     }
+    if(u.stunChance&&Math.random()<u.stunChance) t.addBuff('slow',0.8,0.8);
+    if(u.slowOnHit) t.addBuff('slow',u.slowOnHit,3);
+
     let dmg=rnd(u.dmg[0],u.dmg[1])*(1+u.buff('dmg'));
     if(u.blastPending){ dmg+=u.blastPending; u.blastPending=0; }
-    if(u.range>2.2){
+    if(u.multi) dmg*=1+u.multi;
+    if(u.range>2.2||u.kind==='ai'){
       const dx=t.x-u.x,dy=t.y-u.y,d=Math.hypot(dx,dy)||1;
-      lane.projectiles.push({x:u.x,y:u.y,vx:dx/d*420,vy:dy/d*420,target:t,dmg,dmgType:u.dmgType,
-        source:u,life:2,color:u.color,trail:[]});
+      lane.projectiles.push({x:u.x,y:u.y,vx:dx/d*420,vy:dy/d*420,target:t,dmg,
+        dmgType:u.dmgType,source:u,life:2,color:u.color,trail:[]});
     } else this.damage(t,dmg,u,lane);
-    if(u.splash) this.area(t.x,t.y,u.splash*4,dmg*u.splash*0.8,lane,u,t);
+    if(u.splash) this.area(t.x,t.y,u.splash*4*GRID.cell,dmg*u.splash*0.8,lane,u,t);
   }
 
   area(x,y,r,dmg,lane,source,exclude){
@@ -442,10 +505,14 @@ export class MPGame {
     if(t.evade&&!silent&&Math.random()<t.evade) return 0;
     const dmg=DamageCalculator.calculate(amount,source?source.dmgType:'Normal',t.armor,
       (1-(t.drAbility||t.dr||0))*(1+t.buff('amp')));
-    if(t.shield>0) t.shield=Math.max(0,t.shield-dmg);
-    t.hp-=dmg; t.hitFlash=1;
+    // Shield absorbs first; only the remainder reaches HP.
+    const absorbed=Math.min(t.shield,dmg);
+    t.shield-=absorbed;
+    t.hp-=dmg-absorbed;
+    t.hitFlash=1;
     if(source) t.lastAttacker=source;
     if(source&&source.lifesteal&&source.alive()) source.hp=Math.min(source.maxHp,source.hp+dmg*source.lifesteal);
+    if(t.reflect&&source&&!silent&&Math.random()<t.reflect) this.damage(source,dmg*0.5,t,lane,true);
     return dmg;
   }
 
@@ -453,14 +520,15 @@ export class MPGame {
     if(u.attackCd>0) return;
     u.attackCd=0.8;
     const ss=lane.ss;
-    const dmg=DamageCalculator.calculate(rnd(u.dmg[0],u.dmg[1]),u.dmgType,ss.armor);
-    ss.hp=Math.max(0,ss.hp-dmg); ss.hitFlash=1;
+    const dmg=ss.takeDamage(rnd(u.dmg[0],u.dmg[1]),u.dmgType);
     lane.effects.push({type:'ring',x:lane.ssX,y:300,r:30,time:0.35,color:'#ff5b5b'});
     if(ss.hp<=0){ this.finish(lane.team==='A'?'B':'A'); return; }
     if(u.kind==='creep'&&lane.team==='A'){
       const p=this.players.find(x=>x.id===lane.playerId);
       if(p){ p.leaks++; p.board.workerSlow=2.5; }
     }
+    // Leaked attackers are consumed on impact so combat can resolve.
+    if(u.role==='attacker') u.hp=0;
   }
 
   onDeath(u,lane){
@@ -489,22 +557,49 @@ export class MPGame {
     }
   }
 
-  /* ---------------- simple bots ---------------- */
+  /* ---------------- veteran bots ---------------- */
   botTick(p,dt){
     if(this.phase!==Phase.BUILD) return;
-    this.botTimer+=dt;
-    if(this.botTimer<1.2) return;
-    this.botTimer=0;
+    p.botAcc=(p.botAcc||0)+dt;
+    if(p.botAcc<0.9) return;
+    p.botAcc=0;
     const b=p.board;
-    if(b.minerals>=b.workerCost&&b.workers<6) this.cmd(p.id,'worker');
-    if(b.workers>=2&&b.gas>=SENDS[0].gas&&Math.random()<0.4) this.cmd(p.id,'send',{index:Math.floor(rnd(0,4))});
-    if(b.gas>=ECON.ssUpgradeCost) this.cmd(p.id,'ss');
-    if(b.minerals>60&&b.towers.length<12){
-      const idx=b.towers.length;
-      const col=idx%GRID.cols,row=Math.floor(idx/GRID.cols)%GRID.rows;
-      const tier=clamp(Math.floor(this.wave/3),0,5);
-      this.cmd(p.id,'place',{col,row,tier});
+    // Economy before army: workers, then gas flow, then supply headroom.
+    if(b.minerals>=b.workerCost*2&&b.workers<8) this.cmd(p.id,'worker');
+    const gasCost=ECON.gasUpgradeCost+b.gasLevel*ECON.gasUpgradeStep;
+    if(b.minerals>=gasCost+120&&b.gasLevel<6) this.cmd(p.id,'gas');
+    const spCost=ECON.supplyUpgradeCost+(b.supplyMax-ECON.startSupply)/ECON.supplyPerUpgrade*ECON.supplyUpgradeStep;
+    if(b.supplyLeft<3&&b.minerals>=spCost&&b.supplyMax<ECON.maxSupply) this.cmd(p.id,'supply');
+    // Upgrade the cheapest eligible tower when the economy can afford it.
+    const upgrade=b.towers.find(t=>!t.upgraded&&b.minerals>=t.def.upCost+60);
+    if(upgrade) this.cmd(p.id,'upgrade',{uid:upgrade.uid});
+    // Fill the grid, preferring the strongest tier we can actually pay for.
+    if(b.minerals>90&&b.towers.length<16){
+      let cell=null;
+      for(let r=0;r<GRID.rows&&!cell;r++) for(let c=0;c<GRID.cols;c++){
+        if(!b.cell(c,r).tower){ cell={c,r}; break; }
+      }
+      if(cell){
+        let tier=clamp(Math.floor(this.wave/4),0,5);
+        const bp=p.builder.towers[tier];
+        if(b.minerals<bp.cost||b.supplyLeft<bp.supply){
+          for(let t=5;t>=0;t--){
+            const q=p.builder.towers[t];
+            if(b.minerals>=q.cost&&b.supplyLeft>=q.supply){ tier=t; break; }
+          }
+        }
+        this.cmd(p.id,'place',{col:cell.c,row:cell.r,tier});
+      }
     }
+    // Send pressure: a mix of cheap and expensive units once gas is flowing.
+    if(b.workers>=2&&Math.random()<0.45){
+      const affordable=SENDS.map((s,i)=>({s,i})).filter(x=>x.s.gas<=b.gas);
+      if(affordable.length){
+        const pick=affordable[Math.floor(rnd(0,affordable.length))];
+        this.cmd(p.id,'send',{index:pick.i});
+      }
+    }
+    if(b.gas>=ECON.ssUpgradeCost*2&&b.ssLevel<8) this.cmd(p.id,'ss');
   }
 
   /* ---------------- snapshot ---------------- */
@@ -524,6 +619,7 @@ export class MPGame {
           B:{hp:Math.round(this.teams.B.ss.hp),maxHp:this.teams.B.ss.maxHp}},
       players:this.players.map(p=>({
         id:p.id,name:p.name,team:p.team,builderId:p.builderId,ready:p.ready,bot:p.bot,
+        targeting:p.targeting||'closest',
         minerals:Math.floor(p.board.minerals),gas:Math.floor(p.board.gas),income:p.board.income,
         supplyUsed:p.board.supplyUsed,supplyMax:p.board.supplyMax,workers:p.board.workers,
         workerCost:p.board.workerCost,gasLevel:p.board.gasLevel,speedLevel:p.board.speedLevel,
@@ -532,6 +628,7 @@ export class MPGame {
           name:t.def.name,up:t.def.up,glyph:t.glyph,color:t.color,tier:t.tier,
           upgraded:t.upgraded,dmg:t.dmg,cost:t.def.cost,upCost:t.def.upCost,
           dmgType:t.def.dmgType,armor:t.armor,range:t.range,supply:t.def.supply,
+          def:{name:t.def.name,up:t.def.up,cost:t.def.cost,upCost:t.def.upCost,supply:t.def.supply},
           ability:t.ability?{name:t.ability.name,desc:t.ability.desc}:null}))
       })),
       lanes:Object.fromEntries(Object.entries(this.lanes).map(([id,l])=>[id,{
@@ -539,7 +636,13 @@ export class MPGame {
         projectiles:l.projectiles.map(p=>({x:p.x,y:p.y,color:p.color,trail:p.trail})),
         effects:l.effects.map(e=>({type:e.type,x:e.x,y:e.y,r:e.r,text:e.text,color:e.color,time:e.time,vy:e.vy}))
       }])),
-      events:this.events.splice(0),
+      events:(()=>{
+        if(!forPlayer) return this.events.slice(-50);
+        const cursor=this.eventCursors.get(forPlayer)||0;
+        const fresh=this.events.filter(e=>e.id>cursor);
+        if(fresh.length) this.eventCursors.set(forPlayer,fresh[fresh.length-1].id);
+        return fresh;
+      })(),
       chat:this.chat.slice(-50)
     };
   }

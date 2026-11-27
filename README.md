@@ -17,6 +17,27 @@ npm start
 
 Node serves static ES modules and hosts multiplayer — no build step, no npm dependencies.
 
+```bash
+npm test        # 17 headless checks (engine, multiplayer, career, replay)
+npm run check   # same suite, CI-friendly
+```
+
+## Competitive integrity (v3)
+
+The solo and online simulations now share the same rules:
+
+- Blueprint abilities (evade, reflect, DoT, stun, amp, blast, lifesteal, summons,
+  auras, splash) are applied identically online and offline.
+- Ranges are stored in grid cells and converted to pixels for targeting, so ranged
+  towers actually out-range melee ones.
+- Shields absorb damage before HP; `F5` targeting priority is sent to the server;
+  sends march into enemy lanes; leaked attackers are consumed on impact so waves
+  resolve instead of stalling.
+- Per-player event cursors guarantee every client receives `gameOver`, and the end
+  screen also derives from `snapshot.over` as a fallback.
+- The authoritative host guards every room tick, expires empty rooms and caps room
+  count so a bad room can never crash the server.
+
 ## Public website / deployment
 
 Deploy the folder to any Node host — see **DEPLOY.md** for Render, Railway, Fly.io,
@@ -45,8 +66,16 @@ New in this pass:
 - **RESUME SESSION** — reconnect with the same player id after a page reload.
 - **BROWSE ROOMS** — list open rooms and click one to join (no need to guess codes).
 - **Team chat** in the match (bottom-left panel), with per-team message history.
-- **Counter intel** — shows the best damage type against the next wave's armor.
-- **TOWER CALC** — sorts all blueprints by effective DPS / mineral cost vs the next wave.
+- **Counter intel** — best damage type against the next wave's armor.
+- **TOWER CALC** — blueprints sorted by effective DPS / mineral cost vs the next wave.
+- **Career & medals** — persistent XP/levels, builder unlocks (CAREER mode), 12 medals
+  and recent-match history.
+- **Command Lab** — compare every builder's tier-6 tower against any armor type.
+- **Tactical replay** — record a solo match, scrub/play/pause at 0.5–4× and export JSON.
+- **Build presets** — SAVE BUILD / LOAD BUILD per builder (costs apply on load).
+- **Team ping** — Shift+click on the arena sends a visible ping to your team.
+- **Bot takeover** — disconnected players are replaced by bots instead of losing their lane.
+- **Settings** — master-volume slider persisted in localStorage.
 
 ## What's new in Pro Edition
 
@@ -155,9 +184,16 @@ src/engine.js       state machine, boards, combat AI, economy, commands, stats
 src/render.js       canvas arena, units, effects, particles, enemy-lane minimap
 src/audio.js        procedural Web Audio sound engine
 src/ui.js           selection screen, HUD, input, tooltips, stats, export
+src/progression.js  XP, levels, builder unlocks (CAREER mode)
+src/profile.js      persistent career profile, medals, recent matches
+src/replay.js       match recorder and replay-viewer data
 src/main.js         bootstrap
 src/mp-game.js      authoritative 8-player 4v4 simulation (server)
 src/mp-client.js    client adapter: polls host, exposes Game-shaped view
+src/profile.js      career stats, 12 achievements, localStorage persistence
+src/progression.js  XP/levels and builder unlocks (CAREER mode)
+src/replay.js       compact frame recorder, JSON round-trip, replay view for render()
+tests/              node --test suites for engine, multiplayer, profile and replay
 server.js           static server + multiplayer room host (zero dependencies)
 Dockerfile          container image for public deployment
 render.yaml         Render blueprint

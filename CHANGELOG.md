@@ -1,5 +1,25 @@
 # Workspace Changelog
 
+## 2026-11-27 - Squadron TD Command & Control (v3)
+- **Squadron TD (live)**
+  - Competitive integrity: räckvidd/aggro i pixel, ability-paritet solo/MP, sköld absorberar
+    före HP, F5-targeting skickas till servern, sends går till motståndarens lane.
+  - Läckande attackers konsumeras vid SS-träff så vågor avslutas; hourglass-belöning
+    och summon-ability reparerade; SS-blink dämpas; `finish()` idempotent.
+  - Servern: per-spelare event-cursors, `snapshot.over`-fallback, isolerade room-ticks,
+    room-TTL och hårt tak på antal rum; OPTIONS/CORS och kort cache på ES-moduler.
+  - Karriär: 12 medals med unlock-toasts och resultatvy; replay metadata-fix.
+  - Kvalitet: `npm test` med 17 headless regressionstester (alla gröna).
+  - README/REQUIREMENTS/MEGA_PLAN/CHANGELOG uppdaterade.
+
+## 2026-11-27 - Squadron TD Career & Teamplay
+- **Squadron TD (live)**
+  - Career XP/levels + builder-unlock i CAREER-läge, medals och matchhistorik.
+  - Command Lab (tier-6-jämförelse), taktisk replay med scrub/export.
+  - SAVE/LOAD BUILD per builder, Shift+klick team-ping, bot-övertagande vid disconnect.
+  - Inställningar med volymslider; saknade modal-element tillagda och renderbuggar fixade.
+  - README/REQUIREMENTS/MEGA_PLAN uppdaterade.
+
 ## 2026-11-27 - Squadron TD Next Level
 - **Squadron TD (live at squadron-td.onrender.com)**
   - Reconnect/RESUME SESSION, publit rum (BROWSE ROOMS), lagchatt i matchen.

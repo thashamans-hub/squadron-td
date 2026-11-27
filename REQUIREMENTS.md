@@ -38,6 +38,20 @@
 | FR-32 | Public room browser | Implemented |
 | FR-33 | Per-team chat with server-side broadcast | Implemented |
 | FR-34 | Damage-type counter intel and effective-DPS tower calculator | Implemented |
+| FR-35 | Persistent XP/levels and builder unlocks (CAREER mode) | Implemented |
+| FR-36 | Career medals and recent-match history | Implemented |
+| FR-37 | Command Lab: tier-6 comparison across all builders/armors | Implemented |
+| FR-38 | Tactical replay recording, scrubbing and JSON export | Implemented |
+| FR-39 | Build presets (save/load tower layout via commands) | Implemented |
+| FR-40 | Team ping and bot takeover on disconnect | Implemented |
+| FR-41 | Master-volume setting persisted locally | Implemented |
+| FR-42 | Pixel-space range/aggro conversion from grid-cell data | Implemented |
+| FR-43 | Ability parity between solo and authoritative multiplayer | Implemented |
+| FR-44 | Targeting priority transmitted to the authoritative host | Implemented |
+| FR-45 | Sends spawned in opponent lanes and consumed on SS impact | Implemented |
+| FR-46 | Per-player event cursors + `snapshot.over` end-screen fallback | Implemented |
+| FR-47 | Fault-isolated room ticks, room TTL and hard room cap | Implemented |
+| FR-48 | Headless regression suite (`npm test`, 17 checks) | Implemented |
 
 ## Non-functional requirements
 
@@ -62,7 +76,9 @@
 
 ## Quality gates
 
-1. Headless simulation must complete 3+ waves without exceptions for all builders.
-2. Browser flow must complete select → build → combat → round end with no console errors.
-3. `README.md`, `MEGA_PLAN.md` and this file must be current.
-4. Final deliverable zipped to the Desktop.
+1. `npm test` must pass all 17 headless checks.
+2. Headless simulation must complete 3+ waves without exceptions for all builders.
+3. Browser flow must complete select → build → combat → round end with no console errors.
+4. Career medals, Command Lab and Tactical Replay must open and render in-browser.
+5. `README.md`, `MEGA_PLAN.md`, `CHANGELOG.md` and this file must be current.
+6. Final deliverable zipped to the Desktop.

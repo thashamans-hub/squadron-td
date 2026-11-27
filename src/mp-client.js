@@ -18,6 +18,7 @@ export class MPClient {
     this.polling=null;
     this.targeting='closest';
     this.lastEvents=[];
+    this.pings=[];
     this.onState=null;
   }
 
@@ -36,6 +37,8 @@ export class MPClient {
     return r;
   }
   chat(text,name='Commander'){ if(!this.id) return; return post(this.base+'/mp/chat',{player:this.id,room:this.room,name,text}); }
+  ping(x,y){ if(!this.id) return; return post(this.base+'/mp/ping',{player:this.id,room:this.room,x,y}); }
+  setTargeting(mode){ this.targeting=mode; if(!this.id) return; return post(this.base+'/mp/cmd',{player:this.id,room:this.room,type:'target',args:{mode}}); }
   async ready(on){ return post(this.base+'/mp/ready',{player:this.id,room:this.room,ready:on}); }
   async start(){ return post(this.base+'/mp/start',{player:this.id,room:this.room}); }
   async leave(){ if(this.polling) clearInterval(this.polling); this.polling=null; return post(this.base+'/mp/leave',{player:this.id,room:this.room}); }
@@ -84,14 +87,15 @@ export class MPClient {
     const builder=getBuilder(me.builderId);
     const view={
       lanes:{
-        player:{...ownLane,ss:ss(snap.ss?.[me.team]||snap.ss?.A,ownLane.side==='player'?70:930)},
+        player:{...ownLane,effects:[...(ownLane.effects||[]),...client.pings],
+          ss:ss(snap.ss?.[me.team]||snap.ss?.A,ownLane.side==='player'?70:930)},
         enemy:{...enemyLane,ss:ss(snap.ss?.[me.team==='A'?'B':'A']||snap.ss?.B,enemyLane.side==='player'?70:930)}
       },
       board, towers, builder,
       currentPhase:snap.phase, phase:snap.phase,
       wave:snap.wave, timer:snap.timer, time:snap.time,
       over:snap.over, paused:false, speed:1,
-      hoverTile:null, selectedTier:-1,
+      hoverTile:this.view?.hoverTile||null, selectedTier:this.view?.selectedTier??-1,
       events:snap.events||[], chat:snap.chat||[], log:[],
       stats:{perWave:[],totals:{kills:0,leaks:0,damage:0,sends:0}},
       difficulty:{id:'normal',name:'MULTIPLAYER'},

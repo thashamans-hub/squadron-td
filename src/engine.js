@@ -514,6 +514,7 @@ export class Game {
     if(this.paused||this.over) return;
     const dt=Math.min(0.05,rawDt)*this.speed;
     this.time+=dt;
+    for(const lane of Object.values(this.lanes)) lane.ss.hitFlash=Math.max(0,lane.ss.hitFlash-dt*3);
     if(this.events.length>60) this.events.splice(0,this.events.length-60);
 
     EconomyManager.tick(this,dt);
@@ -580,6 +581,7 @@ export class Game {
   }
 
   finish(win){
+    if(this.over) return;
     this.over=true;
     this.machine.transition(Phase.GAMEOVER);
     this.emit('gameOver',{win});
@@ -615,7 +617,7 @@ export class Game {
       const target=u.target;
       if(!target){ this.moveTowardObjective(u,lane,dt); continue; }
       const d=dist(u,target);
-      if(d<=u.range+0.1){
+      if(d<=u.range*GRID.cell){
         if(u.cd<=0){
           u.cd=1/(u.as*(1+u.buff('as')+u.asBurst));
           this.attack(u,target,lane,which);
@@ -648,7 +650,7 @@ export class Game {
     const ab=u.ability; if(!ab) return;
     const type=ab.type;
     if(!['auraAs','auraDmg','auraHp','auraHeal','auraEnergy','auraShield','auraDebuff'].includes(type)) return;
-    const r2=(ab.range||5)**2;
+    const r2=((ab.range||5)*GRID.cell)**2;
     for(const a of units){
       if(a===u||!a.alive()||a.role!==u.role) continue;
       if((a.x-u.x)**2+(a.y-u.y)**2>r2) continue;
@@ -670,7 +672,7 @@ export class Game {
     for(const o of units){
       if(!o.alive()||!u.isHostile(o)) continue;
       const d=dist(u,o);
-      if(d>=aggro) continue;
+      if(d>=aggro*GRID.cell) continue;
       let s;
       switch(mode){
         case 'lowestHp':  s=-o.hp; break;
@@ -722,7 +724,7 @@ export class Game {
       if(ab.type==='amp'){ target.addBuff('amp',ab.val,ab.dur); cast=true; }
       if(ab.type==='blast'){ u.blastPending=ab.val; cast=true; }
       if(ab.type==='asBuff'){ u.asBurst=ab.val; cast=true; }
-      if(ab.type==='aoeDot'){ this.areaDamage(target.x,target.y,ab.range||6,ab.val*4,lane,which,u); cast=true; }
+      if(ab.type==='aoeDot'){ this.areaDamage(target.x,target.y,(ab.range||6)*GRID.cell,ab.val*4,lane,which,u); cast=true; }
       if(ab.type==='shield'){
         let low=null,lv=1;
         for(const a of lane.units) if(a.alive()&&a.role===u.role&&a.hp/a.maxHp<lv){lv=a.hp/a.maxHp;low=a;}
@@ -740,13 +742,13 @@ export class Game {
       lane.projectiles.push({x:u.x,y:u.y,vx:dx/d*420,vy:dy/d*420,target,dmg:base,
         dmgType:u.dmgType,owner:u.owner,source:u,life:2,color:u.color,trail:[]});
     } else this.damage(target,base,u,lane,which);
-    if(u.splash) this.areaDamage(target.x,target.y,u.splash*4,base*u.splash*0.8,lane,which,u,target);
+    if(u.splash) this.areaDamage(target.x,target.y,u.splash*4*GRID.cell,base*u.splash*0.8,lane,which,u,target);
   }
 
   applyProjectile(p,lane,which){
     this.damage(p.target,p.dmg,p.source,lane,which);
     if(p.source&&p.source.splash)
-      this.areaDamage(p.target.x,p.target.y,p.source.splash*4,p.dmg*p.source.splash*0.8,lane,which,p.source,p.target);
+      this.areaDamage(p.target.x,p.target.y,p.source.splash*4*GRID.cell,p.dmg*p.source.splash*0.8,lane,which,p.source,p.target);
   }
 
   areaDamage(x,y,r,base,lane,which,source,exclude){
@@ -766,8 +768,11 @@ export class Game {
     const dr=target.drAbility||target.dr||0;
     const dmg=DamageCalculator.calculate(amount,source?source.dmgType:'Normal',target.armor,
       (1-dr)*(1+target.buff('amp')));
-    if(target.shield>0){ const a=Math.min(target.shield,dmg); target.shield-=a; }
-    target.hp-=dmg; target.hitFlash=1;
+    // Shield absorbs first; only the remainder reaches HP (parity with MP).
+    const absorbed=Math.min(target.shield,dmg);
+    target.shield-=absorbed;
+    target.hp-=dmg-absorbed;
+    target.hitFlash=1;
     if(source) target.lastAttacker=source;
     if(!silent&&Math.random()<0.22) this.float(lane,target.x,target.y,Math.round(dmg),(source&&source.color)||'#fff');
     if(source&&source.owner==='player'){ this.damageDealt+=dmg; this.waveDamage+=dmg; }
@@ -789,7 +794,11 @@ export class Game {
     } else if(lane.side==='player'&&u.owner==='enemy'){
       this.emit('sendHit',{name:u.name});
     }
+    // Attackers that reach the Security System are consumed by the impact;
+    // otherwise leaked creeps would stand there forever and waves never end.
+    if(u.role==='attacker') u.hp=0;
   }
+
 
   float(lane,x,y,text,color){
     lane.effects.push({type:'text',x,y,text:String(text),color,time:0.75,vy:-22});
@@ -800,10 +809,11 @@ export class Game {
     if(u.role==='attacker'&&u.kind==='creep'&&u.bounty>0&&u.lastAttacker&&u.lastAttacker.owner==='player'){
       this.minerals+=u.bounty; this.kills++; this.waveKills++;
     }
-    // Hourglass: kills by the Security System feed the enemy income
-    if(u.role==='attacker'&&lane.side==='player'&&u.bounty>0&&u.lastAttacker===lane.ss)
+    // Hourglass: creeps that leaked into the player lane feed the enemy income,
+    // whether the Security System or a surviving defender finished them off.
+    if(u.role==='attacker'&&lane.side==='player'&&u.leaked&&u.bounty>0)
       this.enemyIncome+=u.bounty*0.25;
-    if(u.summonOnKill&&!u.dead){
+    if(u.summonOnKill){
       for(let i=0;i<u.summonOnKill;i++){
         const s=new UnitEntity({x:u.x,y:u.y,role:'defender',owner:u.owner,kind:'summon',
           name:'Skeleton',glyph:'☠',color:'#c9b6e8',hp:60,dmg:[8,12],as:1.2,

@@ -8,6 +8,9 @@ import { render, renderEnemy, getView } from './render.js';
 import { Audio } from './audio.js';
 import { MPClient } from './mp-client.js';
 import { MAP_META, PATCH_NOTES, GAME_VARIANTS, HOW_TO_PLAY } from './official.js';
+import { Profile, ACHIEVEMENTS } from './profile.js';
+import { ReplayRecorder, Replay, downloadReplay } from './replay.js';
+import { loadCareer, saveCareer, levelOf, xpProgress, unlockLevel, isUnlocked, awardMatch } from './progression.js';
 
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
@@ -28,10 +31,15 @@ export const UI={
   raf:null,
   last:0,
   toastTimer:null,
+  recorder:null,
+  lastReplay:null,
+  replay:null,
+  endShown:false,
 
   init(){
     this.buildBuilderList();
     this.buildMutatorRow();
+    this.refreshCareer();
     this.selectBuilder('ghost');
     this.bindSelectOptions();
     this.bindHudButtons();
@@ -51,6 +59,11 @@ export const UI={
       if(e.key==='Enter'){ e.preventDefault(); this.sendChat(); }
     });
     $('#closeCalc').onclick=()=>$('#calcScreen').classList.add('hidden');
+    $('#settingsBtn').onclick=()=>this.showSettings(true);
+    $('#closeSettings').onclick=()=>this.showSettings(false);
+    $('#volumeRange').oninput=e=>this.setVolume(Number(e.target.value));
+    $('#saveBuild').onclick=()=>this.saveBuild();
+    $('#loadBuild').onclick=()=>this.loadBuild();
     $('#mpReady').onclick=()=>this.mp?.ready(!this.mpReadyOn);
     $('#mpStart').onclick=()=>this.mp?.start();
     $('#mpLeave').onclick=()=>this.leaveMP();
@@ -60,6 +73,32 @@ export const UI={
     $('#quitBtn').onclick=()=>this.toMenu();
     $('#helpBtn').onclick=()=>this.showHelp(true);
     $('#closeHelp').onclick=()=>this.showHelp(false);
+    $('#careerBtn').onclick=()=>this.showCareer(true);
+    $('#closeCareer').onclick=()=>this.showCareer(false);
+    $('#resetCareer').onclick=()=>{
+      if(confirm('Reset all career stats and achievements? This cannot be undone.')){
+        Profile.reset(); this.renderCareer(); this.toast('Career profile reset.'); Audio.play('sell');
+      }
+    };
+    $('#labBtn').onclick=()=>this.showLab(true);
+    $('#closeLab').onclick=()=>this.showLab(false);
+    $('#armorSelect').onchange=()=>this.renderLab();
+    $('#replayBtn')?.addEventListener('click',()=>this.openReplay(this.lastReplay));
+    $('#replayHudBtn')?.addEventListener('click',()=>this.openReplay(this.lastReplay));
+    $('#replayEndBtn').onclick=()=>this.openReplay(this.lastReplay);
+    $('#replayMenuBtn').onclick=()=>this.openReplay(this.lastReplay);
+    $('#closeReplay').onclick=()=>this.closeReplay();
+    $('#replayPlay').onclick=()=>{ if(this.replay) this.replay.playing=!this.replay.playing; this.syncReplayButton(); };
+    $('#replaySpeed').onclick=()=>{
+      if(!this.replay) return;
+      const speeds=[0.5,1,2,4];
+      this.replay.speed=speeds[(speeds.indexOf(this.replay.speed)+1)%speeds.length];
+      $('#replaySpeed').textContent=this.replay.speed+'×';
+    };
+    $('#replayScrub').oninput=e=>{ if(this.replay) this.replay.cursor=Number(e.target.value)/10; };
+    $('#replayExport').onclick=()=>{ if(this.replay) downloadReplay(this.replay); this.toast('Replay exported.'); };
+    this.renderCareer();
+    this.renderLab();
     this.loop=this.loop.bind(this);
     requestAnimationFrame(this.loop);
     if(new URLSearchParams(location.search).has('room')) this.openMP();
@@ -115,6 +154,10 @@ export const UI={
   },
 
   selectBuilder(id){
+    if(!isUnlocked(id,loadCareer(),this.opts.mode!=='career')){
+      this.toast(`LOCKED — reaches level ${unlockLevel(id)} in CAREER mode.`);
+      return;
+    }
     this.builderId=id;
     $$('.bld-icon').forEach(e=>e.classList.toggle('active',e.dataset.id===id));
     const b=getBuilder(id);
@@ -167,8 +210,210 @@ export const UI={
         btn.classList.add('active');
         this.opts[btn.dataset.opt]=btn.dataset.val;
         this.opts.practice=this.opts.mode==='practice';
+        this.refreshCareer();
       };
     });
+  },
+
+  refreshCareer(){
+    const c=loadCareer(),p=xpProgress(c.xp);
+    $('#careerBadge').textContent=`LVL ${p.level} · ${c.xp} XP · ${c.wins}W/${c.losses}L`;
+    const career=this.opts.mode==='career';
+    $$('.bld-icon').forEach(el=>{
+      const locked=career&&!isUnlocked(el.dataset.id,c,false);
+      el.classList.toggle('locked',locked);
+      el.title=locked?`Unlocks at level ${unlockLevel(el.dataset.id)}`:'';
+      const old=el.querySelector('.lock'); if(old) old.remove();
+      if(locked){ const s=document.createElement('span'); s.className='lock'; s.textContent='🔒'; el.appendChild(s); }
+    });
+  },
+
+  showSettings(on){
+    $('#settingsScreen').classList.toggle('hidden',!on);
+    if(on){
+      const v=Number(localStorage.getItem('sqtd-volume')||45);
+      $('#volumeRange').value=v; $('#volumeValue').textContent=v+'%';
+      Audio.volume=v/100;
+    }
+  },
+  setVolume(v){
+    Audio.volume=v/100;
+    $('#volumeValue').textContent=v+'%';
+    localStorage.setItem('sqtd-volume',String(v));
+  },
+
+  saveBuild(){
+    if(!this.game) return;
+    const key='sqtd-build-'+this.game.builder.id;
+    const data=this.game.towers.map(t=>({col:t.col,row:t.row,tier:t.tier,upgraded:t.upgraded}));
+    localStorage.setItem(key,JSON.stringify(data));
+    this.toast(`Saved ${data.length} towers for ${this.game.builder.name}.`);
+    Audio.play('click');
+  },
+  loadBuild(){
+    const g=this.game; if(!g||g.currentPhase!==Phase.BUILD) return this.toast('Load during build phase.');
+    const key='sqtd-build-'+g.builder.id;
+    let data; try{ data=JSON.parse(localStorage.getItem(key)||'[]'); }catch{ data=[]; }
+    if(!data.length) return this.toast('No saved build for this builder.');
+    for(const d of data){
+      const t=g.commands.CmdPlaceTower(d.col,d.row,d.tier);
+      if(t&&d.upgraded) g.commands.CmdUpgradeTower(t);
+    }
+    this.updateHUD();
+    this.toast(`Loaded ${data.length} towers (costs apply).`);
+    Audio.play('build');
+  },
+
+  /* ---------------- career & achievements ---------------- */
+  showCareer(on){
+    if(on) this.renderCareer();
+    $('#careerScreen').classList.toggle('hidden',!on);
+    Audio.play('click');
+  },
+
+  renderCareer(){
+    const s=Profile.summary, p=Profile.data;
+    $('#careerSummary').innerHTML=`
+      <div class="cs"><b>${s.games}</b><span>MATCHES</span></div>
+      <div class="cs"><b>${s.wins}</b><span>WINS</span></div>
+      <div class="cs"><b>${s.winRate}%</b><span>WIN RATE</span></div>
+      <div class="cs"><b>${fmt(s.kills)}</b><span>KILLS</span></div>
+      <div class="cs"><b>${s.bestWave}</b><span>BEST WAVE</span></div>
+      <div class="cs"><b>${fmt(s.damage)}</b><span>DAMAGE</span></div>
+      <div class="cs"><b>${fmt(s.totalWaves)}</b><span>WAVES PLAYED</span></div>
+      <div class="cs"><b>${s.achievements}/${s.totalAchievements}</b><span>MEDALS</span></div>`;
+    $('#careerAchievements').innerHTML=ACHIEVEMENTS.map(a=>{
+      const got=p.achievements.includes(a.id);
+      return `<div class="ach ${got?'got':''}"><span class="ag">${a.glyph}</span>
+        <span><b>${a.name}</b><small>${a.desc}</small></span></div>`;
+    }).join('');
+    $('#careerRecent').innerHTML=p.recent.length?p.recent.map(m=>
+      `<div class="cr"><span class="${m.win?'best':''}">${m.win?'WIN':'LOSS'}</span>
+       <span>${m.builder.toUpperCase()}</span><span>W${m.wave}</span>
+       <span>${m.kills} kills</span><span>${m.mp?'ONLINE':'SOLO'}</span>
+       <span>${new Date(m.at).toLocaleDateString()}</span></div>`).join('')
+      :'<div class="empty">No matches recorded yet.</div>';
+  },
+
+  /* ---------------- command lab ---------------- */
+  showLab(on){
+    if(on) this.renderLab();
+    $('#labScreen').classList.toggle('hidden',!on);
+    Audio.play('click');
+  },
+
+  renderLab(){
+    const sel=$('#armorSelect');
+    if(!sel.options.length) Object.keys(ARMOR_TYPES).forEach(a=>{
+      const o=document.createElement('option'); o.value=a; o.textContent=a+' armor'; sel.appendChild(o);
+    });
+    const armor=sel.value||Object.keys(ARMOR_TYPES)[0];
+    const best=this.bestDamage(armor);
+    const rows=BUILDERS.map(b=>{
+      const t=b.towers[5]; if(!t) return null;
+      const dps=(t.dmg[0]+t.dmg[1])/2*t.as*DAMAGE_TYPES[t.dmgType].mult[armor];
+      const upDps=(t.upDmg[0]+t.upDmg[1])/2*t.as*DAMAGE_TYPES[t.dmgType].mult[armor];
+      return {b,t,dps,upDps,score:dps/t.cost};
+    }).filter(Boolean).sort((a,b)=>b.score-a.score);
+    $('#labSubtitle').textContent=`Tier-6 towers · effective DPS vs ${armor} armor · best type: ${best}`;
+    $('#labTable').innerHTML=
+      '<div class="cr head"><span>Builder / Tower</span><span>Type</span><span>DPS</span><span>Up DPS</span><span>DPS / 100m</span><span>Ability</span></div>'+
+      rows.map(r=>`<div class="cr">
+        <span style="color:${r.b.color}">${r.b.name} → ${r.t.name}</span>
+        <span style="color:${DAMAGE_TYPES[r.t.dmgType].color}">${r.t.dmgType}${r.t.dmgType===best?' ★':''}</span>
+        <span>${Math.round(r.dps)}</span><span>${Math.round(r.upDps)}</span>
+        <span class="${r.score===rows[0].score?'best':''}">${Math.round(r.score*100)}</span>
+        <span>${r.t.ability?r.t.ability.name:'—'}</span>
+      </div>`).join('');
+  },
+
+  /* ---------------- tactical replay ---------------- */
+  openReplay(data){
+    if(!data){ this.toast('No replay available — finish a solo match first.'); return; }
+    try{
+      this.replay=data instanceof Replay?data:Replay.fromJSON(data);
+    }catch{ this.toast('That replay could not be read.'); return; }
+    if(!this.replay.frames.length){ this.toast('That replay is empty.'); this.replay=null; return; }
+    this.replay.cursor=0; this.replay.playing=true; this.replay.speed=1;
+    $('#replaySpeed').textContent='1×';
+    $('#replayMeta').textContent=`${this.replay.meta.builder} · ${this.replay.meta.difficulty} · ${this.replay.frames.length} frames · ${this.replay.duration.toFixed(1)}s`;
+    $('#replayMarks').innerHTML=this.replay.markers().map(m=>
+      `<span class="rm" style="left:${(m.t/Math.max(1,this.replay.duration)*100).toFixed(1)}%">W${m.wave}</span>`).join('');
+    $('#replayScreen').classList.remove('hidden');
+    this.syncReplayButton();
+    this.stepReplay(0);
+    Audio.play('click');
+  },
+
+  closeReplay(){
+    $('#replayScreen').classList.add('hidden');
+    this.replay=null;
+  },
+
+  syncReplayButton(){
+    $('#replayPlay').textContent=this.replay?.playing?'❚❚ PAUSE':'▶ PLAY';
+  },
+
+  stepReplay(dt){
+    const r=this.replay; if(!r) return;
+    if(r.playing) r.cursor=Math.min(r.duration,r.cursor+dt*r.speed);
+    if(r.cursor>=r.duration){ r.playing=false; this.syncReplayButton(); }
+    const view=r.view(r.cursor);
+    render($('#replayCanvas'),view);
+    renderEnemy($('#replayMini'),view);
+    const scrub=$('#replayScrub');
+    scrub.max=Math.max(1,Math.floor(r.duration*10));
+    scrub.value=Math.floor(r.cursor*10);
+    $('#replayTime').textContent=`${r.cursor.toFixed(1)}s / ${r.duration.toFixed(1)}s · WAVE ${view.wave} · ${view.currentPhase}`;
+  },
+
+  /* ---------------- match result ---------------- */
+  matchWin(ev){
+    if(this.mpMode){
+      if(ev?.data?.team) return ev.data.team===this.game?.self?.team;
+      return false;
+    }
+    return !!ev?.data?.win;
+  },
+
+  finishMatch(win){
+    if(this.endShown && !$('#endScreen').classList.contains('hidden')) return;
+    this.endShown=true;
+    const g=this.game; if(!g) return;
+    $('#endTitle').textContent=win?'VICTORY':'DEFEAT';
+    $('#endTitle').style.color=win?'var(--teal)':'var(--red)';
+    $('#endDesc').textContent=win?'The enemy Security System has been destroyed.':'Your Security System has fallen.';
+    $('#endStats').innerHTML=`Waves survived: ${Math.min(g.wave||1,WAVES.length)} · Kills: ${g.kills||0} · Leaks: ${g.leaks||0} · Income: ${g.income||0}`;
+    this.onGameOver(win);
+    const reward=awardMatch(win,g.kills||0,g.stats?.perWave?.length||0);
+    $('#endStats').innerHTML+=`<br>Career: LVL ${levelOf(reward.career.xp)} · ${reward.career.xp} XP · +${reward.levelsGained} levels`;
+    this.refreshCareer();
+    $('#endScreen').classList.remove('hidden');
+  },
+
+  onGameOver(win){
+    const g=this.game; if(!g) return;
+    const result={
+      win,
+      wave:Math.min(g.wave||1,WAVES.length),
+      kills:g.kills||g.stats?.totals?.kills||0,
+      leaks:g.leaks||g.stats?.totals?.leaks||0,
+      damage:Math.round(g.damageDealt||g.stats?.totals?.damage||0),
+      income:g.income||0,
+      builder:g.builder?.id||this.builderId,
+      difficulty:g.difficulty?.id||'normal',
+      mutators:(g.mutators||[]).map(m=>m.id||m),
+      mp:this.mpMode
+    };
+    const {newly}=Profile.recordMatch(result);
+    if(!this.mpMode && this.recorder) this.lastReplay=this.recorder.toJSON();
+    if(newly.length){
+      const names=newly.map(a=>`${a.glyph} ${a.name}`).join(' · ');
+      this.toast('MEDAL UNLOCKED — '+names);
+      $('#endStats').insertAdjacentHTML('beforeend',
+        `<div class="unlocks"><span>NEW MEDALS</span><b>${this.escape(names)}</b></div>`);
+    }
+    this.renderCareer();
   },
 
   showPatchNotes(on){
@@ -321,7 +566,7 @@ export const UI={
 
   enterMPGame(){
     if(!this.mp||!this.mp.view) return;
-    this.mpEntered=true; this.mpMode=true;
+    this.mpEntered=true; this.mpMode=true; this.endShown=false;
     this.game=this.mp.view;
     $('#selectScreen').classList.add('hidden');
     $('#mpScreen').classList.add('hidden');
@@ -362,6 +607,8 @@ export const UI={
       flag:this.opts.flag,
       race:this.opts.race
     });
+    this.recorder=new ReplayRecorder(this.game);
+    this.endShown=false;
     this.gameSpeed=1;
     $('#speedBtnTop').textContent='1×';
     $('#targetBtn').textContent='◎ CLOSEST';
@@ -511,6 +758,13 @@ export const UI={
     canvas.addEventListener('mouseleave',()=>{ if(this.game) this.game.hoverTile=null; });
     canvas.addEventListener('click',e=>{
       if(!this.game||this.game.paused) return;
+      if(e.shiftKey&&this.mpMode){
+        const rect=canvas.getBoundingClientRect();
+        const {s,ox,oy}=getView(rect.width,rect.height);
+        this.mp?.ping((e.clientX-rect.left-ox)/s,(e.clientY-rect.top-oy)/s);
+        this.toast('Ping sent to your team.');
+        return;
+      }
       const tile=this.tileFromEvent(e); if(!tile) return;
       const cell=this.game.board.cell(tile.col,tile.row);
       if(this.game.selectedTier>=0){
@@ -566,7 +820,7 @@ export const UI={
     const i=TARGETING_MODES.findIndex(m=>m.id===this.game.targeting);
     const next=TARGETING_MODES[(i+1)%TARGETING_MODES.length];
     this.game.targeting=next.id;
-    if(this.mpMode&&this.mp) this.mp.targeting=next.id;
+    if(this.mpMode&&this.mp) this.mp.setTargeting(next.id);
     $('#targetBtn').textContent=next.glyph+' '+next.name.toUpperCase().slice(0,8);
     this.toast('Targeting priority: '+next.name+' — '+next.desc);
     Audio.play('click');
@@ -668,11 +922,13 @@ export const UI={
   bindKeys(){
     window.addEventListener('keydown',e=>{
       if(!this.game||$('#hud').classList.contains('hidden')) return;
+      // Never hijack keys while typing in chat or any other input.
+      if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target?.isContentEditable) return;
       if(e.key==='Escape'){ this.togglePause(!this.game.paused); return; }
       if(e.key==='h'||e.key==='H'){ this.showHelp($('#helpScreen').classList.contains('hidden')); return; }
       if(e.key==='F5'){ e.preventDefault(); this.cycleTargeting(); return; }
       if(e.key==='m'||e.key==='M'){ this.toggleMute(); return; }
-      if(this.game.paused||this.over) return;
+      if(this.game.paused||this.game.over) return;
       if(e.key>='1'&&e.key<='6'){ this.game.selectTier(parseInt(e.key)-1); this.selectedTower=null; this.updateHUD(); }
       if(e.key==='w'||e.key==='W') this.game.commands.CmdBuyWorker();
       if(e.key==='g'||e.key==='G') this.game.commands.CmdUpgradeGas();
@@ -725,15 +981,21 @@ export const UI={
         this.toast(`Wave ${ev.data.wave} cleared! Income +${ev.data.income} minerals.`);
         if(this.game.opts.builderMode==='chaos'||this.game.builderId==='chaos') this.buildTowerButtons();
       }
-      if(ev.type==='gameOver') Audio.play(ev.data.win?'win':'lose');
+      if(ev.type==='ping'){
+        if(this.mpMode&&this.mp){
+          this.mp.pings.push({type:'ring',x:ev.data.x,y:ev.data.y,r:26,time:1.4,color:'#e8b44a'});
+          this.mp.pings.push({type:'text',x:ev.data.x,y:ev.data.y-20,text:'PING',color:'#e8b44a',time:0.9,vy:-12});
+          if(this.mp.pings.length>40) this.mp.pings.splice(0,this.mp.pings.length-40);
+          g.lanes.player.effects.push(...this.mp.pings);
+        }
+        Audio.play('click');
+      }
+      if(ev.type==='botTakeover') this.toast(`${ev.data.name} disconnected — bot took over.`);
+      if(ev.type==='gameOver') Audio.play(this.matchWin(ev)?'win':'lose');
       if(ev.type==='assist'&&ev.data.side==='player') this.toast('Wave cleared — survivors moved to the assist zone.');
       if(ev.type==='gameOver'){
-        const win=ev.data.win;
-        $('#endTitle').textContent=win?'VICTORY':'DEFEAT';
-        $('#endTitle').style.color=win?'var(--teal)':'var(--red)';
-        $('#endDesc').textContent=win?'The enemy Security System has been destroyed.':'Your Security System has fallen.';
-        $('#endStats').innerHTML=`Waves survived: ${Math.min(g.wave,WAVES.length)} · Kills: ${g.kills} · Leaks: ${g.leaks} · Income: ${g.income}`;
-        $('#endScreen').classList.remove('hidden');
+        this.endShown=true;
+        this.finishMatch(this.matchWin(ev));
       }
     }
     g.events.length=0;
@@ -742,10 +1004,20 @@ export const UI={
   /* ---------------- frame ---------------- */
   loop(ts){
     const dt=Math.min(0.05,(ts-this.last)/1000||0); this.last=ts;
+    if(this.replay&&!$('#replayScreen').classList.contains('hidden')) this.stepReplay(dt);
     if(this.game){
-      if(this.mpMode){ this.game.events=this.mp?.snap?.events||[]; this.game.chat=this.mp?.snap?.chat||[]; }
-      else this.game.update(dt);
+      if(this.mpMode){
+        this.game.events=[...(this.mp?.snap?.events||[])];
+        this.game.chat=this.mp?.snap?.chat||[];
+        if(this.mp?.pings.length){
+          for(const p of this.mp.pings) p.time-=dt;
+          this.mp.pings=this.mp.pings.filter(p=>p.time>0);
+        }
+      }
+      else { this.game.update(dt); this.recorder?.sample(this.game,dt); }
       this.processEvents();
+      if(this.mpMode&&!this.endShown&&this.mp?.snap?.over)
+        this.finishMatch(this.mp.snap.winner===this.game.self?.team);
       render($('#game'),this.game);
       renderEnemy($('#enemyCanvas'),this.game);
       if(Math.floor(ts/120)!==this.lastHud){

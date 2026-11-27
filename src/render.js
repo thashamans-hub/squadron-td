@@ -291,7 +291,7 @@ function drawEffects(ctx,effects){
     ctx.save();
     if(e.type==='ring'){
       ctx.strokeStyle=e.color;ctx.globalAlpha=Math.max(0,e.time*2.5);ctx.lineWidth=2;
-      ctx.beginPath();ctx.arc(e.x,e.y,e.r*(2.4-e.time*3),0,TAU);ctx.stroke();
+      ctx.beginPath();ctx.arc(e.x,e.y,Math.max(1,e.r*(2.4-e.time*3)),0,TAU);ctx.stroke();
     } else if(e.type==='text'){
       ctx.globalAlpha=Math.min(1,e.time*2);ctx.fillStyle=e.color;
       ctx.font='bold 13px Share Tech Mono, monospace';ctx.textAlign='center';

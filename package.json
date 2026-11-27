@@ -1,10 +1,12 @@
 {
   "name": "squadron-td-tribute",
-  "version": "1.0.0",
-  "description": "A faithful browser recreation of Squadron Tower Defense with 8-player online multiplayer",
+  "version": "3.0.0",
+  "description": "Squadron TD: Command & Control — browser tower defense with authoritative 8-player multiplayer, career progression and tactical replays",
   "type": "module",
   "engines": { "node": ">=18" },
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test tests/",
+    "check": "npm test"
   }
 }
