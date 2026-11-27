@@ -181,6 +181,8 @@ export class MPGame {
         const oldSupply=t.supply;
         if(second){
           t.level=2; t.maxHp=t.def.up2Hp; t.hp=t.maxHp; t.dmg=t.def.up2Dmg.slice();
+          if(t.def.up2DmgType) t.dmgType=t.def.up2DmgType;
+          if(t.def.up2Armor) t.armor=t.def.up2Armor;
           t.energy=t.def.up2Energy??t.energy; t.ability=t.def.up2Ability||t.ability;
           if(t.def.up2Range) t.range=t.def.up2Range;
           t.supply=t.def.up2Supply??t.supply;
@@ -276,14 +278,15 @@ export class MPGame {
         const u=new UnitEntity({
           x:t.x,y:t.y,homePosition:{x:t.x,y:t.y},role:'defender',owner:p.id,team:p.team,
           kind:'fighter',name:t.def.name,glyph:t.glyph,color:t.color,hp:t.hp,
-          dmg:t.dmg.slice(),as:t.def.as,range:t.range,dmgType:t.def.dmgType,
+          dmg:t.dmg.slice(),as:t.def.as,range:t.range,dmgType:t.dmgType,
           armor:t.armor,speed:t.range<2?1.7:1.35,energy:t.energy||0,
           maxEnergy:t.maxEnergy||0,ability:t.ability,towerRef:t,
-          targeting:p.targeting||'closest'
+          targeting:p.targeting||'closest',
+          ancient:p.builderId==='ancient',winter:p.builderId==='nature'
         });
         // Simulation parity: every blueprint ability must behave the same online.
         this.applyAbility(u,t.ability);
-        if(p.builderId==='ancient'){ u.maxShield=30; u.shield=30; }
+        if(p.builderId==='ancient'){ u.maxShield=60; u.shield=60; }
         lane.units.push(u);
       }
     }
@@ -500,6 +503,7 @@ export class MPGame {
     }
     if(u.stunChance&&Math.random()<u.stunChance) t.addBuff('slow',0.8,0.8);
     if(u.slowOnHit) t.addBuff('slow',u.slowOnHit,3);
+    if(u.winter) t.addBuff('slow',0.05,3);
 
     let dmg=rnd(u.dmg[0],u.dmg[1])*(1+u.buff('dmg'));
     if(u.blastPending){ dmg+=u.blastPending; u.blastPending=0; }
@@ -553,6 +557,17 @@ export class MPGame {
 
   onDeath(u,lane){
     lane.effects.push({type:'ring',x:u.x,y:u.y,r:16,time:0.3,color:u.color});
+    if(u.role==='defender'){
+      if(u.lastAttacker&&u.lastAttacker.ancient){
+        const a=u.lastAttacker;
+        a.maxShield+=u.maxHp*0.08; a.shield=Math.min(a.maxShield,a.shield+u.maxHp*0.08);
+      }
+      const owner=this.players.find(p=>p.id===u.owner);
+      if((u.winter||owner?.builderId==='nature')){
+        const foes=lane.units.filter(o=>o.alive()&&o.role!==u.role);
+        if(foes.length) foes[Math.floor(rnd(0,foes.length))].addBuff('slow',0.8,2);
+      }
+    }
     if(u.kind==='creep'&&u.bounty>0&&u.lastAttacker){
       const killer=this.players.find(x=>x.id===u.lastAttacker.owner);
       if(killer){ killer.board.minerals+=u.bounty; killer.kills++; }

@@ -49,6 +49,15 @@
   - Kvalitet: `npm test` med 17 headless regressionstester (alla gröna).
   - README/REQUIREMENTS/MEGA_PLAN/CHANGELOG uppdaterade.
 
+## 2026-11-27 - Squadron TD Deeper Check
+- **Squadron TD (live)**
+  - Nature: exakta kostnader/attribut fran wiki-tabellen och 3 steg
+    (Yggdrasil -> Tree of Life -> Tree of Knowledge).
+  - Racial passives simulated: Ancient Ancestry (+8% foes HP som skold)
+    och Nature Winter's Grasp (slow-stackar + entangle vid allierad död).
+  - Uppgradering pa nivå 2 kan nu byta damage/armor-typ.
+  - npm test 30/30.
+
 ## 2026-11-27 - Squadron TD Deep Check
 - **Squadron TD (live)**
   - Rattade kvarvarande felaktiga tornnamn (Celestial, Elemental, Custom, Random Custom).

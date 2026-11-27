@@ -180,8 +180,11 @@ Jina text proxy), Namu Wiki, the standardof.net Ghost Builder guide and the Redd
 beginner guide. The exact damage/armor chart now uses all six damage types
 (Piercing/Normal/Magic/Siege/Chaos/Spell) and six armor types
 (Massive/Light/Armored/Mechanical/Biological/Psionic/Heroic — the wiki text says
-"six" but its table lists seven); Spell deals exactly 0 to Psionic. Tower names and upgrade paths follow the archived builder pages, and Ghost
-tier 1/2 support the original three-stage upgrades (Spectre → Wraith → Mercurial).
+"six" but its table lists seven); Spell deals exactly 0 to Psionic. Tower names and upgrade paths follow the archived builder pages, and Ghost/Nature
+support the original three-stage upgrades (Spectre → Wraith → Mercurial,
+Yggdrasil → Tree of Life → Tree of Knowledge). Nature costs/attributes are taken
+verbatim from the wiki table, and the Ancient (Ancestry 8% shields) and Nature
+(Winter's Grasp slow/entangle) racial passives are simulated in both solo and MP.
 
 This is an independent tribute implementation with original vector visuals — it does
 not include or redistribute Blizzard or community map art assets. The map archive

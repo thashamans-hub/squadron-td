@@ -55,6 +55,8 @@
 | FR-49 | In-match COACH advisor | Implemented |
 | FR-50 | Wiki-verified tower names across all 15 builders | Implemented |
 | FR-51 | Spell vs Psionic deals exactly 0 damage | Implemented |
+| FR-52 | Wiki-exact Nature costs, attributes and three-stage upgrade | Implemented |
+| FR-53 | Ancient Ancestry and Nature Winter's Grasp passives (solo + MP) | Implemented |
 | FR-42 | Pixel-space range/aggro conversion from grid-cell data | Implemented |
 | FR-43 | Ability parity between solo and authoritative multiplayer | Implemented |
 | FR-44 | Targeting priority transmitted to the authoritative host | Implemented |

@@ -185,26 +185,26 @@ export const BUILDERS = [
 },
 {
   id:'nature', name:'NATURE', glyph:'🌿', color:'#63d47b',
-  passive:'Growth — nearby allied towers slowly regenerate health over time.',
-  flavor:'Nature towers are durable, regenerative and excel at long fights and supporting the front line.',
+  passive:"Winter's Grasp — attackers are slowed 5% per stack (max 3); when an ally dies, a random enemy is entangled for 2s.",
+  flavor:'Versatile durable builder with good damage and tanking. Costs and attributes follow the archived wiki table.',
   towers:[
-    T('Ent','Guardian',1,{glyph:'❀',color:'#88e39a',dmgType:'Magic',armor:'Biological',hp:110,upHp:300,
-      dmg:[7,11],upDmg:[20,26],as:1.2,range:4,cost:25,upCost:75}),
-    T('Ranger','Meliai',2,{glyph:'♣',color:'#6fd47f',dmgType:'Normal',armor:'Massive',hp:420,upHp:980,
-      dmg:[20,28],upDmg:[55,70],as:0.9,range:3,cost:70,upCost:130,
-      ability:ab('Regeneration','Heal nearby allies for 1% max health per second.','auraHeal',0.01,0,0,4)}),
-    T('Sprite','Thunderbird',3,{glyph:'➶',color:'#a7e86b',dmgType:'Piercing',armor:'Light',hp:480,upHp:1000,
-      dmg:[42,55],upDmg:[90,110],as:1.05,range:6,cost:110,upCost:165}),
-    T('Tree of Travel','Tree of Time',4,{glyph:'♠',color:'#5caa5e',dmgType:'Siege',armor:'Massive',hp:1100,upHp:1900,
-      dmg:[85,110],upDmg:[150,190],as:1.0,range:1,cost:180,upCost:235,
+    T('Ent','Guardian',1,{glyph:'❀',color:'#88e39a',dmgType:'Normal',armor:'Massive',hp:120,upHp:340,
+      dmg:[6,9],upDmg:[18,25],as:1.1,range:1,cost:20,upCost:125,supply:1,upSupply:0}),
+    T('Ranger','Meliai',2,{glyph:'♣',color:'#6fd47f',dmgType:'Piercing',armor:'Armored',hp:300,upHp:760,
+      dmg:[15,21],upDmg:[40,55],as:1.0,range:7.5,cost:40,upCost:115,supply:1,upSupply:0}),
+    T('Sprite','Thunderbird',3,{glyph:'➶',color:'#a7e86b',dmgType:'Magic',armor:'Light',hp:190,upHp:520,
+      dmg:[18,24],upDmg:[45,60],as:1.1,range:3,cost:65,upCost:155,supply:1}),
+    T('Tree of Travel','Tree of Time',4,{glyph:'♠',color:'#5caa5e',dmgType:'Normal',armor:'Armored',hp:650,upHp:1250,
+      dmg:[55,75],upDmg:[110,140],as:1.0,range:1,cost:130,upCost:165,supply:1,
       ability:ab('Root','Slow enemies by 30% for 3 seconds.','slow',0.3,3,0,1)}),
-    T('Halfbreed','Hercules',5,{glyph:'♒',color:'#66c9c0',dmgType:'Magic',armor:'Light',hp:1250,upHp:2100,
-      dmg:[110,140],upDmg:[190,230],as:1.0,range:5.5,cost:235,upCost:295,
-      ability:ab('Tidal Bolt','Splash damage on impact.','splash',0.5,0,0,5.5)}),
-    T('Yggdrasil','Tree of Life',6,{glyph:'🌳',color:'#8ce07a',dmgType:'Chaos',armor:'Massive',hp:2400,upHp:3200,
-      up2Name:'Tree of Knowledge',up2Hp:4000,up2Dmg:[250,330],up2Cost:480,
-      dmg:[170,220],upDmg:[250,320],as:1.0,range:5,cost:320,upCost:390,supply:4,
-      ability:ab('World Tree Aura','Nearby allies +20% attack speed and regeneration.','auraAs',0.2,0,0,6)})
+    T('Halfbreed','Hercules',5,{glyph:'♒',color:'#66c9c0',dmgType:'Normal',armor:'Massive',hp:1050,upHp:1900,
+      dmg:[90,115],upDmg:[160,200],as:1.0,range:1,cost:195,upCost:300,supply:1,upSupply:2,
+      ability:ab('Winter Claw','Slows targets on attack.','slow',0.15,3,0,1)}),
+    T('Yggdrasil','Tree of Life',6,{glyph:'🌳',color:'#8ce07a',dmgType:'Magic',armor:'Mechanical',hp:2100,upHp:3000,
+      up2Name:'Tree of Knowledge',up2Hp:4000,up2Dmg:[250,330],up2Cost:400,up2Supply:2,
+      up2DmgType:'Chaos',up2Armor:'Massive',
+      dmg:[150,190],upDmg:[200,260],as:1.0,range:1,upRange:3,cost:290,upCost:350,supply:2,
+      ability:ab('World Tree Aura','Nearby allies +20% attack speed.','auraAs',0.2,0,0,6)})
   ]
 },
 {
@@ -567,4 +567,5 @@ export const DIFFICULTIES = [
   { id:'hard',   name:'HARD',    hp:1.3, dmg:1.25,ai:1.5, desc:'Tougher creeps and aggressive enemy sends.' },
   { id:'brutal', name:'BRUTAL',  hp:1.7, dmg:1.5, ai:2.2, desc:'Only for veteran commanders.' }
 ];
+
 

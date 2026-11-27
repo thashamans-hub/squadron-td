@@ -228,6 +228,8 @@ export class CommandManager {
     const oldSupply=t.supply;
     if(second){
       t.level=2; t.maxHp=t.def.up2Hp; t.dmg=t.def.up2Dmg.slice();
+      if(t.def.up2DmgType) t.dmgType=t.def.up2DmgType;
+      if(t.def.up2Armor) t.armor=t.def.up2Armor;
       t.energy=t.def.up2Energy??t.energy; t.maxEnergy=t.energy||0;
       t.ability=t.def.up2Ability||t.ability;
       if(t.def.up2Range) t.range=t.def.up2Range;
@@ -445,12 +447,13 @@ export class Game {
     const u=new UnitEntity({
       x:t.x,y:t.y,homePosition:{x:t.x,y:t.y},role:'defender',owner:'player',kind:'fighter',
       name:t.def.name,glyph:t.glyph,color:t.color,hp,dmg,
-      as,range:t.range,dmgType:t.def.dmgType,armor:t.armor,
+      as,range:t.range,dmgType:t.dmgType,armor:t.armor,
       speed:t.range<2?1.7:1.35,energy:t.energy,maxEnergy:t.maxEnergy||0,
-      ability:t.ability,towerRef:t,shape:t.def.shape
+      ability:t.ability,towerRef:t,shape:t.def.shape,
+      ancient:this.builderId==='ancient',winter:this.builderId==='nature'
     });
     this.applyAbility(u,t.ability,t.upgraded);
-    if(this.builderId==='ancient'){ u.maxShield=30; u.shield=30; }
+    if(this.builderId==='ancient'){ u.maxShield=60; u.shield=60; }
     return u;
   }
 
@@ -757,6 +760,7 @@ export class Game {
     }
     if(u.stunChance&&Math.random()<u.stunChance) target.addBuff('slow',0.8,0.8);
     if(u.slowOnHit) target.addBuff('slow',u.slowOnHit,3);
+    if(u.winter) target.addBuff('slow',0.05,3); // Winter's Grasp stacks to 15%
 
     let base=rnd(u.dmg[0],u.dmg[1])*(1+u.buff('dmg'));
     if(u.blastPending){ base+=u.blastPending; u.blastPending=0; }
@@ -829,6 +833,18 @@ export class Game {
 
   onDeath(u,lane){
     lane.effects.push({type:'ring',x:u.x,y:u.y,r:16,time:0.3,color:u.color});
+    if(u.role==='defender'){
+      // Ancestry: Ancient units assimilate 8% of a slain foe's max HP as shields.
+      if(u.lastAttacker&&u.lastAttacker.ancient){
+        const a=u.lastAttacker;
+        a.maxShield+=u.maxHp*0.08; a.shield=Math.min(a.maxShield,a.shield+u.maxHp*0.08);
+      }
+      // Winter's Grasp: an ally's death entangles a random hostile for 2s.
+      if(u.winter||this.builderId==='nature'){
+        const foes=lane.units.filter(o=>o.alive()&&o.role!==u.role);
+        if(foes.length) foes[Math.floor(Math.random()*foes.length)].addBuff('slow',0.8,2);
+      }
+    }
     if(u.role==='attacker'&&u.kind==='creep'&&u.bounty>0&&u.lastAttacker&&u.lastAttacker.owner==='player'){
       this.minerals+=u.bounty; this.kills++; this.waveKills++;
     }
