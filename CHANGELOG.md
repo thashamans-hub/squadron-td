@@ -49,6 +49,13 @@
   - Kvalitet: `npm test` med 17 headless regressionstester (alla gröna).
   - README/REQUIREMENTS/MEGA_PLAN/CHANGELOG uppdaterade.
 
+## 2026-11-27 - Video Analysis Pass
+- **Squadron TD (live)**
+  - Djupare analys av YouTube-klippet (kapitel + maxres-thumbnail):
+    boss "Fatty" v20, massiv Celestial-armé med gula sköldbubblor,
+    segmenterade gröna HP-bårdar.
+  - Render: sköldbubblor och segmenterade HP-bårdar tillagda.
+
 ## 2026-11-27 - Squadron TD Original Screenshots Pass
 - **Squadron TD (live)**
   - Select-skarm, kartgolv och kommandokort anvander nu de publika originalskarmbilderna

@@ -298,6 +298,14 @@ function drawUnits(ctx,units){
     ctx.translate(drawX,drawY);
     // shadow
     ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(2,8,R*0.9,R*0.45,0,0,TAU);ctx.fill();
+    // shield bubble (original shows large golden bubbles over shielded armies)
+    if((u.shield||0)>0||u.maxShield>0){
+      const sg=ctx.createRadialGradient(0,0,2,0,0,R*2.2);
+      sg.addColorStop(0,'rgba(255,220,90,.10)');sg.addColorStop(1,'rgba(255,200,60,.22)');
+      ctx.fillStyle=sg;ctx.beginPath();ctx.arc(0,0,R*2.2,0,TAU);ctx.fill();
+      ctx.strokeStyle='rgba(255,225,120,.55)';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(0,0,R*1.9,0,TAU);ctx.stroke();
+    }
     // glow
     const g=ctx.createRadialGradient(0,0,1,0,0,R*2);
     g.addColorStop(0,u.color+'88');g.addColorStop(1,'#00000000');
@@ -328,7 +336,11 @@ function drawUnits(ctx,units){
     const bw=u.boss?50:28;
     ctx.fillStyle='#000b';ctx.fillRect(-bw/2,-R-12,bw,4);
     ctx.fillStyle=u.role==='attacker'?'#ff5b5b':'#3fd9b0';
-    ctx.fillRect(-bw/2,-R-12,bw*Math.max(0,u.hp/u.maxHp),4);
+    const seg=8,gap=1,sw=(bw-gap*(seg-1))/seg,fill=Math.max(0,u.hp/u.maxHp);
+    for(let i=0;i<seg;i++){
+      const f=Math.min(1,Math.max(0,fill*seg-i));
+      if(f>0) ctx.fillRect(-bw/2+i*(sw+gap),-R-12,sw*f,4);
+    }
     if(u.maxShield>0){
       ctx.fillStyle='#5aa9ff';ctx.fillRect(-bw/2,-R-8,bw*Math.max(0,u.shield/u.maxShield),2);
     }
