@@ -22,9 +22,9 @@ export class MPClient {
     this.onState=null;
   }
 
-  async join(name,builderId,room=this.room){
+  async join(name,builderId,room=this.room,gameMode='standard'){
     this.room=room;
-    const r=await post(this.base+'/mp/join',{name,builder:builderId,room});
+    const r=await post(this.base+'/mp/join',{name,builder:builderId,room,gameMode});
     if(r.error) throw new Error(r.error);
     this.id=r.id; this.team=r.team; this.room=r.room;
     this.startPolling();

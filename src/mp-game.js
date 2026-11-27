@@ -4,7 +4,7 @@
    Reuses the same UnitEntity / DamageCalculator / PlayerBoard primitives
    as the single-player engine.
    ============================================================ */
-import { WAVES, SENDS, ECON, BUILDERS, getBuilder } from './data.js';
+import { WAVES, SENDS, ECON, BUILDERS, getBuilder, getWave } from './data.js';
 import { Phase, GRID, UnitEntity, DamageCalculator, SecuritySystem, PlayerBoard } from './engine.js';
 
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -12,7 +12,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
 export class MPGame {
-  constructor(){
+  constructor(opts={}){
+    this.mode=opts.mode||'standard';
     this.players=[];
     this.teams={
       A:{id:'A',ss:new SecuritySystem('player'),income:0,gas:0},
@@ -45,9 +46,10 @@ export class MPGame {
   get humanCount(){ return this.players.filter(p=>!p.bot).length; }
 
   addPlayer(name,builderId='ghost',bot=false){
-    if(this.players.length>=8) return null;
+    const cap=this.mode==='1v1'?2:8;
+    if(this.players.length>=cap) return null;
     if(this.phase!==Phase.LOBBY&&!bot) return null;
-    const team=this.players.length%2===0?'A':'B';
+    const team=this.mode==='coop'?'A':(this.players.length%2===0?'A':'B');
     const p={
       id:'p'+this.nextId++, name:name||('Player '+this.nextId), team,
       builderId:builderId||'ghost', builder:getBuilder(builderId||'ghost'),
@@ -106,7 +108,9 @@ export class MPGame {
   }
 
   fillBots(){
-    while(this.players.length<8) this.addPlayer('BOT-'+(this.players.length+1),BUILDERS[Math.floor(rnd(0,BUILDERS.length))].id,true);
+    if(this.mode==='1v1') return;
+    const cap=8;
+    while(this.players.length<cap) this.addPlayer('BOT-'+(this.players.length+1),BUILDERS[Math.floor(rnd(0,BUILDERS.length))].id,true);
   }
 
   start(){
@@ -248,7 +252,7 @@ export class MPGame {
   startCombat(){
     if(this.phase!==Phase.BUILD) return;
     this.phase=Phase.COMBAT; this.phaseTime=0; this.combatClock=0; this.spawnQueue=[];
-    const w=WAVES[this.wave-1];
+    const w=getWave(this.wave);
     const n=w.count;
     const gap=w.boss?1.4:clamp(11/n,0.28,0.9);
     for(const lane of Object.values(this.lanes)){
@@ -291,7 +295,7 @@ export class MPGame {
     this.wave++;
     this.phase=Phase.ROUND_END; this.phaseTime=0;
     this.emit('waveEnd',{wave:this.wave-1});
-    if(this.wave>WAVES.length) this.finish(this.teams.A.ss.hp>=this.teams.B.ss.hp?'A':'B');
+    /* Endless: generated waves continue past 31. */
   }
 
   beginNextRound(){
@@ -341,7 +345,7 @@ export class MPGame {
       for(let i=this.spawnQueue.length-1;i>=0;i--){
         const s=this.spawnQueue[i];
         if(this.combatClock>=s.t){
-          if(s.kind==='creep') this.spawnCreep(s.lane,WAVES[this.wave-1]);
+          if(s.kind==='creep') this.spawnCreep(s.lane,getWave(this.wave));
           else if(s.kind==='send') this.spawnSend(s.lane,s.send,s.owner);
           this.spawnQueue.splice(i,1);
         }
@@ -629,7 +633,7 @@ export class MPGame {
       buffs:u.buffs.filter(b=>b.time>0).map(b=>b.type)
     }));
     return {
-      phase:this.phase,wave:this.wave,timer:Math.max(0,Math.round(this.timer*10)/10),
+      phase:this.phase,mode:this.mode,wave:this.wave,timer:Math.max(0,Math.round(this.timer*10)/10),
       time:Math.round(this.time*100)/100,over:this.over,winner:this.winner,
       ss:{A:{hp:Math.round(this.teams.A.ss.hp),maxHp:this.teams.A.ss.maxHp},
           B:{hp:Math.round(this.teams.B.ss.hp),maxHp:this.teams.B.ss.maxHp}},

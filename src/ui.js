@@ -2,7 +2,7 @@
    Squadron Tower Defense - interface layer
    ============================================================ */
 import { BUILDERS, WAVES, SENDS, ECON, DAMAGE_TYPES, ARMOR_TYPES, getBuilder,
-         MUTATORS, TARGETING_MODES, DIFFICULTIES, DMG_LIST } from './data.js';
+         MUTATORS, TARGETING_MODES, DIFFICULTIES, DMG_LIST, getWave } from './data.js';
 import { Game, Phase, GRID } from './engine.js';
 import { render, renderEnemy, getView } from './render.js';
 import { Audio } from './audio.js';
@@ -59,6 +59,9 @@ export const UI={
       if(e.key==='Enter'){ e.preventDefault(); this.sendChat(); }
     });
     $('#closeCalc').onclick=()=>$('#calcScreen').classList.add('hidden');
+    $('#coachBtn').onclick=()=>this.showCoach(true);
+    $('#closeCoach').onclick=()=>this.showCoach(false);
+    $('#replayImport').addEventListener('change',e=>this.importReplay(e));
     $('#settingsBtn').onclick=()=>this.showSettings(true);
     $('#closeSettings').onclick=()=>this.showSettings(false);
     $('#volumeRange').oninput=e=>this.setVolume(Number(e.target.value));
@@ -210,7 +213,7 @@ export const UI={
         group.forEach(b=>b.classList.remove('active'));
         btn.classList.add('active');
         this.opts[btn.dataset.opt]=btn.dataset.val;
-        this.opts.practice=this.opts.mode==='practice';
+        this.opts.practice=this.opts.mode==='practice'||this.opts.mode==='coop'||this.opts.mode==='1v1';
         this.refreshCareer();
       };
     });
@@ -384,7 +387,7 @@ export const UI={
     $('#endTitle').textContent=win?'VICTORY':'DEFEAT';
     $('#endTitle').style.color=win?'var(--teal)':'var(--red)';
     $('#endDesc').textContent=win?'The enemy Security System has been destroyed.':'Your Security System has fallen.';
-    $('#endStats').innerHTML=`Waves survived: ${Math.min(g.wave||1,WAVES.length)} · Kills: ${g.kills||0} · Leaks: ${g.leaks||0} · Income: ${g.income||0}`;
+    $('#endStats').innerHTML=`Waves survived: ${(g.wave||1)} · Kills: ${g.kills||0} · Leaks: ${g.leaks||0} · Income: ${g.income||0}`;
     this.onGameOver(win);
     const reward=awardMatch(win,g.kills||0,g.stats?.perWave?.length||0);
     $('#endStats').innerHTML+=`<br>Career: LVL ${levelOf(reward.career.xp)} · ${reward.career.xp} XP · +${reward.levelsGained} levels`;
@@ -396,7 +399,7 @@ export const UI={
     const g=this.game; if(!g) return;
     const result={
       win,
-      wave:Math.min(g.wave||1,WAVES.length),
+      wave:(g.wave||1),
       kills:g.kills||g.stats?.totals?.kills||0,
       leaks:g.leaks||g.stats?.totals?.leaks||0,
       damage:Math.round(g.damageDealt||g.stats?.totals?.damage||0),
@@ -415,6 +418,41 @@ export const UI={
         `<div class="unlocks"><span>NEW MEDALS</span><b>${this.escape(names)}</b></div>`);
     }
     this.renderCareer();
+  },
+
+  importReplay(e){
+    const file=e.target.files?.[0]; if(!file) return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{ this.openReplay(JSON.parse(reader.result)); }
+      catch{ this.toast('Could not read that replay file.'); }
+    };
+    reader.readAsText(file);
+    e.target.value='';
+  },
+
+  showCoach(on){
+    if(!this.game) return;
+    $('#coachScreen').classList.toggle('hidden',!on);
+    if(!on) return;
+    const g=this.game,w=getWave(g.wave);
+    const best=this.bestDamage(w.armor);
+    const towers=g.towers||[];
+    const fitted=g.builder.towers.map(t=>({t,score:
+      ((t.dmg[0]+t.dmg[1])/2)*t.as*DAMAGE_TYPES[t.dmgType].mult[w.armor]/t.cost}))
+      .sort((a,b)=>b.score-a.score);
+    const dps=towers.reduce((s,t)=>s+((t.dmg[0]+t.dmg[1])/2)*t.as*
+      DAMAGE_TYPES[t.dmgType].mult[w.armor],0);
+    const totalHp=w.hp*w.count*(g.opts?.waves||1);
+    const eta=dps>0?Math.round(totalHp/dps):null;
+    $('#coachSubtitle').textContent=`Wave ${g.wave}: ${w.name} · ${w.count} units · ${w.hp} HP each · ${w.armor} armor · ${w.dmgType} damage`;
+    $('#coachAdvice').innerHTML=`
+      <div class="tip"><b>Counter:</b> ${best} is strongest against ${w.armor} armor (${Math.round(DAMAGE_TYPES[best].mult[w.armor]*100)}%). ${w.boss?'This is a BOSS wave — bring slows and single-target damage.':''}</div>
+      <div class="tip"><b>Best value in your builder:</b> ${fitted[0].t.name} → ${fitted[0].t.up} (${Math.round(fitted[0].score*100)} DPS per 100 minerals).</div>
+      <div class="tip ${dps<totalHp/45?'warn':''}"><b>Your current DPS vs this wave:</b> ${Math.round(dps)} · wave HP ${fmt(totalHp)} · estimated clear ${eta?eta+'s':'n/a'}. ${dps<totalHp/45?'Consider another tower before starting.':'Defense looks adequate.'}</div>
+      <div class="tip"><b>Tip:</b> ${w.boss?'Place tanks in front and ranged debuffs behind.':'Spread towers so a single send cannot disable your whole line.'}</div>
+    `;
+    Audio.play('click');
   },
 
   showPatchNotes(on){
@@ -459,7 +497,7 @@ export const UI={
     try{
       this.mp=new MPClient('',raw);
       this.mp.onState=snap=>this.onMPState(snap);
-      const r=await this.mp.join(name,builder,raw);
+      const r=await this.mp.join(name,builder,raw,$('#mpGameMode').value);
       this.mpJoined=true;
       localStorage.setItem('sqtd-room',raw);
       localStorage.setItem('sqtd-id-'+raw,r.id);
@@ -682,8 +720,8 @@ export const UI={
   /* ---------------- HUD ---------------- */
   updateHUD(){
     const g=this.game; if(!g) return;
-    const w=WAVES[Math.min(g.wave,WAVES.length)-1];
-    $('#hudWave').textContent=Math.min(g.wave,WAVES.length);
+    const w=getWave(g.wave);
+    $('#hudWave').textContent=g.wave;
     $('#hudWaveName').textContent=w.name;
     const phase=g.currentPhase;
     $('#hudPhase').textContent=phase===Phase.BUILD?'BUILD PHASE':phase===Phase.COMBAT?'COMBAT PHASE':phase===Phase.ROUND_END?'ROUND END':'GAME OVER';
@@ -733,7 +771,7 @@ export const UI={
       <div class="tag">${w.count} creeps${w.boss?' · BOSS':''}</div>
       <div class="tag">${w.hp.toLocaleString()} HP each</div>
       <div class="tag">DR ${Math.round(w.dr*100)}%</div>
-      <div style="margin-top:6px">Next: <b>${WAVES[Math.min(g.wave,WAVES.length-1)].name}</b></div>
+      <div style="margin-top:6px">Next: <b>${getWave(g.wave+1).name}</b></div>
       <div style="margin-top:4px;color:var(--gold)">COUNTER: <b style="color:${DAMAGE_TYPES[this.bestDamage(w.armor)].color}">${this.bestDamage(w.armor)}</b></div>
       <button id="calcOpen" class="ghost-btn" style="width:100%;margin-top:6px;padding:4px">TOWER CALC</button>
     `;
@@ -876,7 +914,7 @@ export const UI={
   showCalc(){
     if(!this.game) return;
     const g=this.game;
-    const next=WAVES[Math.min(g.wave,WAVES.length)-1];
+    const next=getWave(g.wave);
     const armor=next.armor;
     const best=this.bestDamage(armor);
     $('#calcSubtitle').textContent=`Effective DPS vs ${next.name} — ${armor} armor · best type: ${best}`;

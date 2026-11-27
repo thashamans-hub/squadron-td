@@ -11,9 +11,15 @@ const stars=Array.from({length:140},()=>({
 
 /* particles + screen shake (visual juice) */
 const particles=[];
+const lastHp=new WeakMap();
 let shake=0, lastFrame=performance.now();
-export function addShake(v){ shake=Math.min(12,shake+v); }
+const reduceMotion=(()=>{
+  try{ return !!(typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches); }
+  catch{ return false; }
+})();
+export function addShake(v){ if(!reduceMotion) shake=Math.min(12,shake+v); }
 function burst(x,y,color,n=6){
+  if(reduceMotion) return;
   for(let i=0;i<n;i++){
     const a=Math.random()*Math.PI*2, s=20+Math.random()*90;
     particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:0.3+Math.random()*0.4,
@@ -31,8 +37,10 @@ function updateParticles(){
 export function setupCanvas(canvas){
   const dpr=Math.min(window.devicePixelRatio||1,2);
   const rect=canvas.getBoundingClientRect();
-  canvas.width=Math.round(rect.width*dpr);
-  canvas.height=Math.round(rect.height*dpr);
+  const w=Math.max(1,Math.round(rect.width*dpr));
+  const h=Math.max(1,Math.round(rect.height*dpr));
+  // Reassigning width/height reallocates the backing store every frame.
+  if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
   const ctx=canvas.getContext('2d');
   ctx.setTransform(dpr,0,0,dpr,0,0);
   return {ctx,w:rect.width,h:rect.height,dpr};
@@ -40,8 +48,8 @@ export function setupCanvas(canvas){
 
 /* The arena is inset so the build/send panels never cover the Security Systems. */
 export function getView(w,h){
-  const side=window.innerWidth<1100?200:246;
-  const s=Math.min((w-side*2)/1000,(h-170)/600);
+  const side=window.innerWidth<760?120:window.innerWidth<1100?200:246;
+  const s=Math.max(0.12,Math.min((w-side*2)/1000,(h-170)/600));
   const ox=(w-1000*s)/2, oy=(h-600*s)/2+22;
   return {s,ox,oy};
 }
@@ -49,7 +57,8 @@ export function getView(w,h){
 export function worldTransform(ctx,w,h){
   const {s,ox,oy}=getView(w,h);
   ctx.setTransform(ctx.__dpr||1,0,0,ctx.__dpr||1,0,0);
-  ctx.translate(ox+(Math.random()-0.5)*shake,oy+(Math.random()-0.5)*shake);
+  const jitter=shake>0&&!reduceMotion?(Math.random()-0.5)*shake:0;
+  ctx.translate(ox+jitter,oy+jitter);
   ctx.scale(s,s);
   return {s,ox,oy};
 }
@@ -216,14 +225,15 @@ function drawStructures(ctx,game){
 }
 
 /* ---------------- units ---------------- */
-function drawUnits(ctx,units,ctx2){
+function drawUnits(ctx,units){
   for(const u of units){
-    if(u.__lastHp===undefined) u.__lastHp=u.hp;
-    if(u.hp<u.__lastHp-0.5){
+    // Bookkeeping lives in the renderer so rendering never mutates game state.
+    const prevHp=lastHp.get(u) ?? u.hp;
+    if(u.hp<prevHp-0.5){
       burst(u.x,u.y,u.color,u.boss?14:5);
       if(u.boss) addShake(4);
-      u.__lastHp=u.hp;
-    } else if(u.hp>u.__lastHp) u.__lastHp=u.hp;
+    }
+    lastHp.set(u,u.hp);
     const drawX=u.x,drawY=u.y;
     const R=u.boss?22:u.kind==='send'?14:12;
     ctx.save();

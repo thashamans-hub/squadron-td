@@ -472,6 +472,25 @@ const WAVE_RAW = [
   ['Terratron',6,6000,'Chaos','Biological',30,0]
 ];
 
+/* Deterministic endless waves after 31 (wave 32 is the wiki's Crazed Sheep). */
+export function getWave(n){
+  if(n>=1&&n<=WAVE_RAW.length) return WAVES[n-1];
+  const k=n-32;
+  const names=['Crazed Sheep','Void Swarm','Ascended','Titan','Nightmare','Apocalypse'];
+  const armor=['Biological','Light','Armored','Massive','Mechanical','Psionic'];
+  const dmg=['Normal','Piercing','Magic','Siege','Chaos','Spell'];
+  const i=k%6;
+  return {
+    num:n, name:k===0?'Crazed Sheep':names[i]+' '+Math.floor(k/6+1),
+    count:6+Math.floor(k/2), hp:Math.round(2600*Math.pow(1.19,k)),
+    dmgType:dmg[i], armor:armor[i], bounty:20+k*3, bonus:180+k*22,
+    boss:k%5===4, speed:k%5===4?0.5:1.2,
+    dr:Math.min(0.65,0.45+k*0.01),
+    glyph:k%5===4?'☠':['●','◆','▲','⬟','✦'][k%5],
+    color:k%5===4?'#ff3d6b':['#e8a04a','#d98b5a','#8fd8a0','#9ecbff','#c9a4ff'][k%5]
+  };
+}
+
 export const WAVES = WAVE_RAW.map((w,i)=>({
   num:i+1, name:w[0], count:w[1], hp:w[2], dmgType:w[3], armor:w[4], bounty:w[5], bonus:w[6],
   boss:i===9||i===19||i===29||i===30,

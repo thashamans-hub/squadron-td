@@ -8,15 +8,55 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MPGame } from './src/mp-game.js';
+import { Ladder, MatchArchive } from './src/ladder.js';
 
 const root=path.dirname(fileURLToPath(import.meta.url));
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon'};
 const port=Number(process.env.PORT||3000);
 const host=process.env.HOST||'0.0.0.0';
 
-/* ---------------- rooms ---------------- */
+/* ---------------- rooms, ladder, archive ---------------- */
 const rooms=new Map();
+const ladder=new Ladder();
+const archive=new MatchArchive(50);
+const archived=new WeakSet();
+const rateWindows=new Map();
 const DEFAULT='PUBLIC';
+
+let matchSeq=0;
+function archiveMatch(room,g){
+  const teams={A:[],B:[]};
+  const players=g.players.filter(p=>!p.bot).map(p=>({id:p.id,name:p.name,team:p.team}));
+  for(const p of players) teams[p.team]?.push({id:p.id,name:p.name,bot:false});
+  const match={
+    id:`${room}-${Date.now().toString(36)}-${++matchSeq}`,
+    room, at:Date.now(), winner:g.winner, wave:g.wave,
+    duration:Math.round(g.time), teams, players
+  };
+  const result=ladder.record(match);
+  if(result){
+    for(const p of players){ const e=ladder.get(p.id); if(e) p.rating=e.rating; }
+  }
+  archive.add({...match, snapshot:g.snapshot()});
+}
+
+function rateLimited(req,res){
+  const ip=req.socket?.remoteAddress||'unknown';
+  const now=Date.now();
+  const times=(rateWindows.get(ip)||[]).filter(t=>now-t<60000);
+  times.push(now);
+  rateWindows.set(ip,times);
+  if(rateWindows.size>500){
+    for(const [k,v] of rateWindows) if(!v.length||now-v[v.length-1]>60000) rateWindows.delete(k);
+  }
+  if(times.length>60){
+    res.writeHead(429,{'Content-Type':'application/json','Retry-After':'60',
+      'Access-Control-Allow-Origin':'*'});
+    res.end(JSON.stringify({error:'Rate limit exceeded. Try again in a minute.'}));
+    return true;
+  }
+  return false;
+}
 function roomOf(id){
   if(!rooms.has(id)) rooms.set(id,new MPGame());
   return rooms.get(id);
@@ -44,10 +84,15 @@ function cleanRooms(){
 setInterval(()=>{
   try{
     cleanRooms();
-    for(const g of rooms.values()){
+    for(const [id,g] of rooms){
       if(g.phase==='Lobby'||g.over) continue;
       try{ g.tick(0.05); }
       catch(err){ console.error('Room tick failed:',err?.message||err); g.over=true; }
+      if(g.over&&!archived.has(g)){
+        archived.add(g);
+        try{ archiveMatch(id,g); }
+        catch(err){ console.error('Archive failed:',err?.message||err); }
+      }
     }
   }catch(err){ console.error('Host tick failed:',err?.message||err); }
 },50);
@@ -78,7 +123,12 @@ const server=http.createServer(async(req,res)=>{
     res.end(); return;
   }
 
-  if(p==='/health'){ json(res,{ok:true,uptime:process.uptime(),rooms:rooms.size}); return; }
+  if(p==='/health'){ json(res,{ok:true,uptime:process.uptime(),rooms:rooms.size,
+    ladder:ladder.entries.size,archived:archive.matches.length}); return; }
+
+  if(p==='/ladder'){
+    json(res,{players:ladder.top(20),total:ladder.entries.size,updatedAt:Date.now()}); return;
+  }
 
   if(p.startsWith('/mp/')){
     if(req.method==='GET'){
@@ -96,6 +146,15 @@ const server=http.createServer(async(req,res)=>{
         json(res,g.snapshot(pid));
         return;
       }
+      if(p==='/mp/matches'){
+        json(res,{matches:archive.recent(20),total:archive.matches.length}); return;
+      }
+      if(p.startsWith('/mp/matches/')){
+        const id=decodeURIComponent(p.slice('/mp/matches/'.length));
+        const match=archive.get(id);
+        if(!match){ json(res,{error:'Match not found'},404); return; }
+        json(res,match); return;
+      }
       if(p==='/mp/info'){
         const room=(url.searchParams.get('room')||DEFAULT).toUpperCase();
         const g=roomOf(room);
@@ -105,10 +164,12 @@ const server=http.createServer(async(req,res)=>{
       }
     }
     if(req.method==='POST'){
+      if(rateLimited(req,res)) return;
       const b=await body(req);
       const room=String(b.room||DEFAULT).toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,12)||DEFAULT;
       const g=roomOf(room);
       if(p==='/mp/join'){
+        if(g.phase==='Lobby'&&g.players.length===0&&['standard','coop','1v1'].includes(b.gameMode)) g.mode=b.gameMode;
         const player=g.addPlayer(String(b.name||'Commander').slice(0,20),b.builder||'ghost');
         if(!player){ json(res,{error:'Room is full or already started.'},409); return; }
         json(res,{id:player.id,team:player.team,room});

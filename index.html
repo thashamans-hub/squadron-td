@@ -55,6 +55,8 @@
           <button class="opt-btn active" data-opt="mode" data-val="arcade">ARCADE</button>
           <button class="opt-btn" data-opt="mode" data-val="career">CAREER</button>
           <button class="opt-btn" data-opt="mode" data-val="practice">PRACTICE</button>
+          <button class="opt-btn" data-opt="mode" data-val="coop">CO-OP</button>
+          <button class="opt-btn" data-opt="mode" data-val="1v1">1V1</button>
         </div>
         <div class="opt-group">
           <span class="opt-label">MODE</span>
@@ -85,7 +87,8 @@
         &nbsp; <button id="labBtn" class="patch-link">COMMAND LAB</button>
         &nbsp; <button id="replayBtn" class="patch-link">LAST REPLAY ▶</button>
         &nbsp; <button id="replayMenuBtn" class="patch-link">REPLAY LIBRARY</button>
-        &nbsp; <button id="patchBtn" class="patch-link">OFFICIAL PATCH NOTES v13.6</button></div>
+        &nbsp; <button id="patchBtn" class="patch-link">OFFICIAL PATCH NOTES v13.6</button>
+        &nbsp; <label class="patch-link" for="replayImport">IMPORT REPLAY</label><input id="replayImport" type="file" accept=".json" hidden></div>
     </div>
   </div>
 
@@ -149,6 +152,7 @@
 
     <div id="actionBar" class="action-bar">
       <div class="hint" id="gameHint">Click a tower, then click a build tile. Right-click a tower to sell. Upgrade towers during build phase.</div>
+      <button id="coachBtn" class="ghost-btn">COACH</button>
       <button id="startWaveBtn" class="start-wave">START WAVE <span>⏎</span></button>
     </div>
 
@@ -171,6 +175,7 @@
         <label>CALLSIGN <input id="mpName" maxlength="20" value="Commander"></label>
         <label>BUILDER <select id="mpBuilder"></select></label>
         <label>ROOM CODE <input id="mpRoom" maxlength="12" value="PUBLIC" style="min-width:110px"></label>
+        <label>GAME MODE <select id="mpGameMode"><option value="standard">4v4</option><option value="coop">CO-OP</option><option value="1v1">1v1</option></select></label>
         <button id="mpJoin" class="ghost-btn">JOIN</button>
       </div>
       <div class="mp-links">
@@ -207,6 +212,15 @@
       <button id="againBtn" class="big-start small">PLAY AGAIN</button>
       <button id="replayEndBtn" class="ghost-btn">WATCH REPLAY</button>
       <button id="menuBtn" class="ghost-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <div id="coachScreen" class="overlay hidden">
+    <div class="dialog wide">
+      <h2>COACH</h2>
+      <p class="mp-sub" id="coachSubtitle"></p>
+      <div id="coachAdvice" class="coach-advice"></div>
+      <button id="closeCoach" class="big-start small">BACK TO BATTLE</button>
     </div>
   </div>
 

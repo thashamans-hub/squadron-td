@@ -18,7 +18,7 @@ npm start
 Node serves static ES modules and hosts multiplayer — no build step, no npm dependencies.
 
 ```bash
-npm test        # 17 headless checks (engine, multiplayer, career, replay)
+npm test        # 26 headless checks (engine, multiplayer, ladder, career, replay, render)
 npm run check   # same suite, CI-friendly
 ```
 
@@ -76,6 +76,13 @@ New in this pass:
 - **Team ping** — Shift+click on the arena sends a visible ping to your team.
 - **Bot takeover** — disconnected players are replaced by bots instead of losing their lane.
 - **Settings** — master-volume slider persisted in localStorage.
+- **Endless waves** — after wave 31 the game generates deterministic waves forever
+  (wave 32 is the archive's "Crazed Sheep"; bosses and scaling continue).
+- **Official lobby modes** — CO-OP (one shared team), 1v1 (2 players, no bots) and
+  standard 4v4, both solo and multiplayer.
+- **Replay import** — load an exported replay JSON from the select screen.
+- **COACH** — in-match advisor showing the best damage type against the current wave,
+  the strongest tower value in your builder and a DPS/clear-time estimate.
 
 ## What's new in Pro Edition
 
@@ -181,10 +188,23 @@ not include or redistribute Blizzard or community map art assets. The map archiv
 itself (`SquadTD.SC2Map`, ~8.2 MB) is not downloadable without a signed-in Battle.net
 account.
 
+## Commander ladder & match archive
+
+Multiplayer results are rated automatically with Elo (K=32) and archived in memory:
+
+- `GET /ladder` — top 20 commanders (rating, wins, losses, streak).
+- `GET /mp/matches` — recent match metadata.
+- `GET /mp/matches/:id` — the full final snapshot for that match.
+- **`/ladder.html`** — standalone live leaderboard page (auto-refresh every 15 s).
+
+POST requests to `/mp/*` are rate-limited to 60 per IP/minute. Finished matches are
+recorded exactly once, so ratings cannot be farmed by repeated polling.
+
 ## Files
 
 ```
 index.html          screens, HUD, overlays, stats modal
+ladder.html         standalone live commander leaderboard
 styles.css          SC2-inspired dark/teal interface
 src/data.js         builders, towers, waves, sends, mutators, targeting, armor chart
 src/engine.js       state machine, boards, combat AI, economy, commands, stats
@@ -200,6 +220,8 @@ src/mp-client.js    client adapter: polls host, exposes Game-shaped view
 src/profile.js      career stats, 12 achievements, localStorage persistence
 src/progression.js  XP/levels and builder unlocks (CAREER mode)
 src/replay.js       compact frame recorder, JSON round-trip, replay view for render()
+src/ladder.js       pure Elo ladder + capped match archive (server state)
+src/ladder-ui.js    leaderboard page controller
 tests/              node --test suites for engine, multiplayer, profile and replay
 server.js           static server + multiplayer room host (zero dependencies)
 Dockerfile          container image for public deployment

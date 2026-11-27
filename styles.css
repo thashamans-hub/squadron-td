@@ -71,6 +71,11 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .replay-controls{display:flex;gap:10px;align-items:center}
 .replay-controls input{flex:1;accent-color:var(--teal)}
 #replayTime{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted)}
+.coach-advice{text-align:left;font-size:13px;line-height:1.6;max-height:52vh;overflow-y:auto}
+.coach-advice .tip{border-left:2px solid var(--teal);padding:6px 10px;margin:6px 0;background:#0a1c1e}
+.coach-advice .warn{border-left-color:var(--gold)}
+.coach-advice b{color:var(--teal)}
+.coach-advice .good{color:var(--teal)}
 .builder-main{background:var(--panel);border:1px solid var(--line);padding:16px;display:flex;flex-direction:column;min-height:0}
 .builder-header{display:flex;gap:16px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:12px}
 .portrait{width:112px;height:112px;flex:0 0 112px;border:1px solid var(--line2);

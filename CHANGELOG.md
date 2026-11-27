@@ -1,5 +1,17 @@
 # Workspace Changelog
 
+## 2026-11-27 - Squadron TD v5: Performance, Ladder & Fortification
+- **Squadron TD**
+  - Ny `src/ladder.js`: Elo (K=32) och matcharkiv (cap 50), dedupe per match-id.
+  - Servern archiverar avslutade rum och exponerar `/ladder`, `/mp/matches`,
+    `/mp/matches/:id` samt rate-limit (60 POST/IP/minut).
+  - Ny fristående leadersida `ladder.html` + `src/ladder-ui.js` med live-uppdatering.
+  - Renderer: canvas storleksändras bara vid behov, `__lastHp` → WeakMap,
+    shake-hoppa vid 0, reduced-motion och positiv skala på smala skärmar.
+  - Karriär: export/import med versionsvalidering, per-builder-statistik och medalprogress.
+  - `npm test`: 26/26 gröna (nya ladder-, portabilitets- och render-tester).
+  - README/REQUIREMENTS/MEGA_PLAN_V5/CHANGELOG uppdaterade.
+
 ## 2026-11-27 - AI PC Control v15 "Neural Speed"
 - **ai-pc-control**
   - Egen gap-analys och MEGA-plan i `MEGA_PLAN_V15.md` (före kodändring).
@@ -36,6 +48,13 @@
   - Karriär: 12 medals med unlock-toasts och resultatvy; replay metadata-fix.
   - Kvalitet: `npm test` med 17 headless regressionstester (alla gröna).
   - README/REQUIREMENTS/MEGA_PLAN/CHANGELOG uppdaterade.
+
+## 2026-11-27 - Squadron TD Endless & Coach
+- **Squadron TD (live)**
+  - Endlosa vager efter 31 (Crazed Sheep vid 32), bossar och skalning.
+  - Officiella lobby-lagen CO-OP och 1v1, bade solo och multiplayer.
+  - Replay-import fran JSON och COACH-radgivare med DPS/clear-time.
+  - npm test 26/26, browser-smoke utan fel.
 
 ## 2026-11-27 - Squadron TD Exakthets-pass
 - **Squadron TD (live)**

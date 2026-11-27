@@ -49,13 +49,23 @@
 | FR-43 | Wiki-accurate tower names/paths for all builders | Implemented |
 | FR-44 | Three-stage upgrades (level 0/1/2) in solo and MP | Implemented |
 | FR-45 | Tal'darim and Random Custom builders (15 total) | Implemented |
+| FR-46 | Endless generated waves beyond 31 | Implemented |
+| FR-47 | Co-op and 1v1 lobby modes (solo + MP) | Implemented |
+| FR-48 | Replay import from JSON | Implemented |
+| FR-49 | In-match COACH advisor | Implemented |
 | FR-42 | Pixel-space range/aggro conversion from grid-cell data | Implemented |
 | FR-43 | Ability parity between solo and authoritative multiplayer | Implemented |
 | FR-44 | Targeting priority transmitted to the authoritative host | Implemented |
 | FR-45 | Sends spawned in opponent lanes and consumed on SS impact | Implemented |
 | FR-46 | Per-player event cursors + `snapshot.over` end-screen fallback | Implemented |
 | FR-47 | Fault-isolated room ticks, room TTL and hard room cap | Implemented |
-| FR-48 | Headless regression suite (`npm test`, 17 checks) | Implemented |
+| FR-48 | Headless regression suite (`npm test`, 26 checks) | Implemented |
+| FR-49 | Elo ladder and capped match archive from finished MP rooms | Implemented |
+| FR-50 | Public live leaderboard page (`/ladder.html`) | Implemented |
+| FR-51 | Per-IP rate limit on multiplayer POST endpoints | Implemented |
+| FR-52 | Canvas resize only on dimension change; renderer never mutates game state | Implemented |
+| FR-53 | Reduced-motion support and positive canvas scale on narrow screens | Implemented |
+| FR-54 | Career export/import with schema validation and builder stats | Implemented |
 
 ## Non-functional requirements
 
@@ -80,7 +90,7 @@
 
 ## Quality gates
 
-1. `npm test` must pass all 17 headless checks.
+1. `npm test` must pass all 26 headless checks.
 2. Headless simulation must complete 3+ waves without exceptions for all builders.
 3. Browser flow must complete select → build → combat → round end with no console errors.
 4. Career medals, Command Lab and Tactical Replay must open and render in-browser.

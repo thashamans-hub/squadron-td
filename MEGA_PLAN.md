@@ -49,3 +49,41 @@
 - 3-stegs upgrade-system i bade single-player och multiplayer
   (level 0/1/2, korrekt kostnad, supply, HP, skada och ability).
 - Verifierat: npm test 17/17 och browser smoke (Spectre -> Wraith -> Mercurial).
+
+---
+
+# MEGA PLAN v5 — Endless, Coach, Modes & Replay IO
+
+## 0. Sjalvanalys
+- Grundspelet ar nu exaktare (6x6 skadetabell, wiki-namn, 3-stegsuppgraderingar, 15 builders).
+- Gap: bara 31 vagor sedan slut; inga officiella lag-lagen (Co-op/1v1);
+  replay kan exporteras men inte importeras; inget aktivt bygg-radgive.
+
+## 1. Endless waves (efter v31)
+- `WAVES[31..]` genereras deterministiskt: HP/skada skalar, boss var 5:e vaga,
+  ny "Crazed Sheep" som wiki/namu nmner (round 32).
+- Game/MPGame: `waveFor(n)` returnerar genererad vaga nar n>31; finish() sker inte.
+
+## 2. Officiella lobby-lagen
+- COOPERATIVE: alla spelare i samma lag, delad SS, inga sends mellan lag.
+- ONE ON ONE: max 2 spelare, 1v1, SS 3000.
+- Valve i select-screen (LOBBY: ARCADE / CAREER / PRACTICE / CO-OP / 1V1)
+  och i MP-lobbyn (gameMode i /mp/join).
+
+## 3. Replay IO
+- File input "IMPORT REPLAY" i select-screen; las JSON, validera, oppna viewer.
+
+## 4. Coach-panel
+- HUD-knapp "COACH"; rattar nuvarande vaga + egna torn,
+  visar rekommenderad damage-typ, vilken tier som har bast DPS/mineral
+  och varning om for lite DPS mot vagens totala HP.
+
+## 5. Leverans
+- npm test, browser smoke, README/REQUIREMENTS/CHANGELOG, push, zip.
+- Deploy: Manual Deploy nar browse-ar ansluten.
+
+## 6. Genomfort v5
+- Endless waves via getWave(n) i data.js; motorer och UI anvander den.
+- CO-OP/1v1 i select-screen och MP-lobby (gameMode i /mp/join, MPGame.mode).
+- Replay-import via FileReader, COACH-panel med damage/armor/DPS-radgivning.
+- Verifierat: npm test 26/26, headless v32->33, browser smoke (coach) utan fel.

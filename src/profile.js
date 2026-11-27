@@ -14,6 +14,7 @@ const blank = () => ({
   kills: 0, leaks: 0, damage: 0,
   bestWave: 0, totalWaves: 0,
   builderWins: {},
+  builderGames: {},
   achievements: [],
   recent: [],
   lastPlayed: null
@@ -99,6 +100,7 @@ export class ProfileManager {
     const p = this.data;
 
     p.games++;
+    p.builderGames[m.builder] = (p.builderGames[m.builder] || 0) + 1;
     if(m.win){ p.wins++; p.builderWins[m.builder] = (p.builderWins[m.builder] || 0) + 1; }
     else p.losses++;
     p.kills += Math.max(0, Math.floor(m.kills || 0));
@@ -140,6 +142,61 @@ export class ProfileManager {
       achievements:p.achievements.length, totalAchievements:ACHIEVEMENTS.length
     };
   }
+
+  get builderStats(){
+    const p = this.data;
+    const ids = new Set([...Object.keys(p.builderGames||{}), ...Object.keys(p.builderWins||{})]);
+    return Array.from(ids).map(id => {
+      const games = num(p.builderGames?.[id]);
+      const wins = num(p.builderWins?.[id]);
+      return { id, games, wins, winRate:games ? Math.round(wins/games*100) : 0 };
+    }).sort((a,b) => b.wins - a.wins || b.games - a.games);
+  }
+
+  get medalProgress(){
+    const p = this.data;
+    const remaining = ACHIEVEMENTS.filter(a => !p.achievements.includes(a.id));
+    return {
+      unlocked:p.achievements.length, total:ACHIEVEMENTS.length,
+      percent:Math.round(p.achievements.length / ACHIEVEMENTS.length * 100),
+      remaining:remaining.map(a => ({ id:a.id, name:a.name, desc:a.desc, glyph:a.glyph }))
+    };
+  }
+
+  /* ---------------- portability ---------------- */
+  exportJSON(){
+    return JSON.stringify({ app:'squadron-td-career', ...this.data }, null, 2);
+  }
+
+  importJSON(raw){
+    const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if(!data || typeof data !== 'object') throw new Error('Invalid career file.');
+    if(data.app && data.app !== 'squadron-td-career') throw new Error('Not a Squadron TD career file.');
+    if(num(data.version) !== VERSION) throw new Error('Unsupported career file version.');
+    const base = blank();
+    for(const key of Object.keys(base)){
+      if(key === 'version') continue;
+      if(data[key] === undefined) continue;
+      if(base[key] === null){
+        if(data[key] !== null && !Number.isFinite(data[key]) && typeof data[key] !== 'string')
+          throw new Error(`Invalid field: ${key}`);
+      } else {
+        const expected = Array.isArray(base[key]) ? 'array'
+          : typeof base[key] === 'object' ? 'object' : typeof base[key];
+        const actual = Array.isArray(data[key]) ? 'array'
+          : data[key] !== null && typeof data[key] === 'object' ? 'object' : typeof data[key];
+        if(actual !== expected) throw new Error(`Invalid field: ${key}`);
+      }
+      base[key] = data[key];
+    }
+    base.achievements = base.achievements.filter(id => ACHIEVEMENTS.some(a => a.id === id));
+    base.recent = base.recent.slice(0, 10);
+    this.cache = base;
+    this.save();
+    return base;
+  }
 }
+
+function num(v, fallback = 0){ return Number.isFinite(v) ? v : fallback; }
 
 export const Profile = new ProfileManager();
