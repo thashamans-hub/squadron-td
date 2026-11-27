@@ -49,6 +49,15 @@
   - Kvalitet: `npm test` med 17 headless regressionstester (alla gröna).
   - README/REQUIREMENTS/MEGA_PLAN/CHANGELOG uppdaterade.
 
+## 2026-11-27 - Main Game Double-H Map
+- **Squadron TD (live)**
+  - Huvudspelet anvander nu Double-H-kartan med bevarad isometrisk rymdgrafik,
+    3D-enheter och War Center-docka.
+  - Tomma plattor utan statiska enheter i golvet; kamera startar pa P1.
+  - Interaktiv Double-H-minimap nere till vanster for panorer-ing och lackagevisning.
+  - Gron START WAVE-knapp i top-baren bredvid byggtimern.
+  - Fix: korrekt isometrisk invers for klick (kol+rad-offset).
+
 ## 2026-11-27 - 4v4 Double-H Arena
 - **Squadron TD (live)**
   - Ny exakt separat vy `double-h.html` / `double-h.js` med anvandarens

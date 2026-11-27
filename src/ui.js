@@ -12,6 +12,7 @@ import { Profile, ACHIEVEMENTS } from './profile.js';
 import { ReplayRecorder, Replay, downloadReplay } from './replay.js';
 import { loadCareer, saveCareer, levelOf, xpProgress, unlockLevel, isUnlocked, awardMatch } from './progression.js';
 import { screenToGrid, GRID_MASK, ISO_CONFIG } from './iso.js';
+import { DH, dhScreenToCell, dhPanTo, dhPanBy, dhFocusPlayer, dhClamp } from './dh.js';
 
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
@@ -70,6 +71,11 @@ export const UI={
     $('#orbRed').onclick=()=>this.buyOrb('red');
     $('#orbBlue').onclick=()=>this.buyOrb('blue');
     $('#orbGreen').onclick=()=>this.buyOrb('green');
+    $('#topStartBtn').onclick=()=>{ if(this.game?.commands.CmdStartWave()){ Audio.play('wave'); } this.updateHUD(); };
+    $('#dhMini').addEventListener('click',e=>{
+      const r=e.currentTarget.getBoundingClientRect();
+      dhPanTo((e.clientX-r.left)/r.width*DH.world.w,(e.clientY-r.top)/r.height*DH.world.h);
+    });
     $('#saveBuild').onclick=()=>this.saveBuild();
     $('#loadBuild').onclick=()=>this.loadBuild();
     $('#mpReady').onclick=()=>this.mp?.ready(!this.mpReadyOn);
@@ -619,6 +625,8 @@ export const UI={
     if(!this.mp||!this.mp.view) return;
     this.mpEntered=true; this.mpMode=true; this.endShown=false;
     this.game=this.mp.view;
+    this.game.dhEnabled=true;
+    dhFocusPlayer();
     $('#selectScreen').classList.add('hidden');
     $('#mpScreen').classList.add('hidden');
     $('#hud').classList.remove('hidden');
@@ -672,6 +680,8 @@ export const UI={
     $('#pauseScreen').classList.add('hidden');
     $('#chatBox').classList.add('hidden');
     this.game.paused=false;
+    this.game.dhEnabled=true;
+    dhFocusPlayer();
     this.buildTowerButtons();
     this.buildSendButtons();
     this.toast('Build your defense — waves begin when the timer expires.');
@@ -806,8 +816,16 @@ export const UI={
     $('#pauseBtn').onclick=()=>this.togglePause(true);
 
     const canvas=$('#game');
+    let dhDrag=false,dhLast={x:0,y:0};
+    canvas.addEventListener('mousedown',e=>{
+      if(this.game?.dhEnabled&&(e.button===1||e.button===2||!this.game.selectedTier)){
+        dhDrag=true; dhLast={x:e.clientX,y:e.clientY};
+      }
+    });
+    window.addEventListener('mouseup',()=>{dhDrag=false});
     canvas.addEventListener('mousemove',e=>{
       if(!this.game) return;
+      if(this.game.dhEnabled&&dhDrag){ dhPanBy(-(e.clientX-dhLast.x),-(e.clientY-dhLast.y)); dhLast={x:e.clientX,y:e.clientY}; return; }
       const tile=this.tileFromEvent(e);
       this.game.hoverTile=tile;
       canvas.style.cursor=tile?'pointer':'default';
@@ -971,6 +989,7 @@ export const UI={
   tileFromEvent(e){
     const canvas=$('#game'),rect=canvas.getBoundingClientRect();
     const sx=e.clientX-rect.left, sy=e.clientY-rect.top;
+    if(this.game?.dhEnabled) return dhScreenToCell(sx,sy);
     const {s,ox,oy}=getView(rect.width,rect.height);
     const wx=(sx-ox)/s, wy=(sy-oy)/s;
     return screenToGrid(wx,wy);

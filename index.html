@@ -75,6 +75,7 @@
       <div style="display:flex;align-items:baseline;gap:6px"><span class="lbl-t">WAVE</span><span class="w-num mono" id="hudWave">1</span><span class="wave-name" id="hudWaveName">Fat Zergling</span></div>
       <div class="div-v"></div>
       <div style="display:flex;align-items:baseline;gap:6px"><span class="lbl-t" id="hudPhase">BUILD PHASE</span><span class="p-num mono" id="hudTimer">30</span></div>
+      <button id="topStartBtn" class="top-start">▶ START WAVE</button>
     </div>
     <div class="top-res">
       <div class="res-item"><span class="dot" style="background:#f5a623;box-shadow:0 0 8px #f5a62388"></span><span class="r-val mono" id="hudMinerals">300</span><span class="r-lbl">MINERALS</span></div>
@@ -123,6 +124,10 @@
         <div><div class="hp-h"><span>ENEMY SECURITY SYSTEM</span><span id="ssEnemyText">3000/3000</span></div><div class="hp-trk"><div class="hp-e" id="ssEnemyBar"></div></div></div>
       </div>
       <canvas id="game"></canvas>
+      <div class="dh-mini-wrap">
+        <div class="dh-mini-label">DOUBLE-H MAP · 8 PLAYERS <span>CLICK TO PAN</span></div>
+        <canvas id="dhMini"></canvas>
+      </div>
       <div class="bot-bar">
         <div class="hint"><span id="gameHint">Click a tower, then a build tile. Right-click to sell.</span><span class="mono">ESC pause · H help</span></div>
         <button id="coachBtn" class="c-btn">COACH</button>

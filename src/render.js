@@ -4,6 +4,7 @@
 import { WAVES, DAMAGE_TYPES, ARMOR_TYPES, SENDS } from './data.js';
 import { GRID, Phase } from './engine.js';
 import { getCellCenter, screenToGrid, ISO_CONFIG, GRID_MASK } from './iso.js';
+import { renderDH, renderDHMini } from './dh.js';
 
 const TAU=Math.PI*2;
 const stars=Array.from({length:140},()=>({
@@ -70,6 +71,7 @@ export function worldTransform(ctx,w,h){
 }
 
 export function render(canvas,game){
+  if(game.dhEnabled){ renderDH(canvas,game); return; }
   const {ctx,w,h,dpr}=setupCanvas(canvas);
   ctx.__dpr=dpr;
   const t=worldTransform(ctx,w,h);
@@ -421,6 +423,7 @@ function drawOverlayText(ctx,game){
 
 /* ---------------- enemy lane minimap ---------------- */
 export function renderEnemy(canvas,game){
+  if(game.dhEnabled){ renderDHMini(canvas,game); return; }
   const {ctx,w,h,dpr}=setupCanvas(canvas);
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,w,h);

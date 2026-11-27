@@ -38,7 +38,17 @@ The solo and online simulations now share the same rules:
 - The authoritative host guards every room tick, expires empty rooms and caps room
   count so a bad room can never crash the server.
 
-## 4v4 Double-H Arena
+## 4v4 Double-H Arena (main game)
+
+The main game now uses the Double-H map while keeping our isometric diamond-tile
+space graphics, 3D-style unit models and the SC2 War Center dock. West (P1 + 3 AI)
+and East (4 AI) occupy mirrored H platforms linked by a central space bridge.
+The camera starts zoomed on P1's platform; drag the arena or click the bottom-left
+Double-H minimap to pan across all eight lanes and watch leaks travel to each
+team's Security System. A green START WAVE button sits in the top bar beside the
+build timer.
+
+`/double-h.html` is the standalone reconstruction of the supplied implementation.
 
 `/double-h.html` is an exact standalone reconstruction of the supplied 8-player
 Double-H implementation: 2600×1500 world, four West and four East H-shaped lanes,
