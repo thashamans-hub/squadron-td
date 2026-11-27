@@ -41,6 +41,13 @@ All simulation runs on the server (`src/mp-game.js`); clients only send validate
 commands and render snapshots (`src/mp-client.js`). Teams are 4v4 (A/B) with a shared
 Security System per team. Sends target a random enemy lane.
 
+New in this pass:
+- **RESUME SESSION** — reconnect with the same player id after a page reload.
+- **BROWSE ROOMS** — list open rooms and click one to join (no need to guess codes).
+- **Team chat** in the match (bottom-left panel), with per-team message history.
+- **Counter intel** — shows the best damage type against the next wave's armor.
+- **TOWER CALC** — sorts all blueprints by effective DPS / mineral cost vs the next wave.
+
 ## What's new in Pro Edition
 
 - **8-player multiplayer** with authoritative host, lobby, 4v4 teams and bots.

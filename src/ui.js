@@ -2,7 +2,7 @@
    Squadron Tower Defense - interface layer
    ============================================================ */
 import { BUILDERS, WAVES, SENDS, ECON, DAMAGE_TYPES, ARMOR_TYPES, getBuilder,
-         MUTATORS, TARGETING_MODES, DIFFICULTIES } from './data.js';
+         MUTATORS, TARGETING_MODES, DIFFICULTIES, DMG_LIST } from './data.js';
 import { Game, Phase, GRID } from './engine.js';
 import { render, renderEnemy, getView } from './render.js';
 import { Audio } from './audio.js';
@@ -44,6 +44,13 @@ export const UI={
     $('#raceSelect').onchange=e=>{ this.opts.race=e.target.value; };
     $('#mpJoin').onclick=()=>this.joinMP();
     $('#mpShare').onclick=()=>this.copyInvite();
+    $('#mpResume').onclick=()=>this.resumeMP();
+    $('#mpBrowse').onclick=()=>this.browseRooms();
+    $('#chatToggle').onclick=()=>this.toggleChat();
+    $('#chatInput').addEventListener('keydown',e=>{
+      if(e.key==='Enter'){ e.preventDefault(); this.sendChat(); }
+    });
+    $('#closeCalc').onclick=()=>$('#calcScreen').classList.add('hidden');
     $('#mpReady').onclick=()=>this.mp?.ready(!this.mpReadyOn);
     $('#mpStart').onclick=()=>this.mp?.start();
     $('#mpLeave').onclick=()=>this.leaveMP();
@@ -185,6 +192,8 @@ export const UI={
     const room=(params.get('room')||localStorage.getItem('sqtd-room')||'PUBLIC').toUpperCase();
     $('#mpRoom').value=room;
     $('#mpName').value=localStorage.getItem('sqtd-name')||'Commander';
+    $('#mpResume').disabled=!localStorage.getItem('sqtd-id-'+room);
+    $('#mpRoomList').classList.add('hidden');
     this.mpReadyOn=false;
     $('#mpReady').textContent='READY';
     $('#mpPlayers').textContent='Not connected.';
@@ -207,6 +216,7 @@ export const UI={
       const r=await this.mp.join(name,builder,raw);
       this.mpJoined=true;
       localStorage.setItem('sqtd-room',raw);
+      localStorage.setItem('sqtd-id-'+raw,r.id);
       localStorage.setItem('sqtd-name',name);
       $('#mpStatus').textContent=`Connected as ${r.id} · Team ${r.team} · Room ${r.room}`;
       $('#mpReady').disabled=false; $('#mpLeave').disabled=false; $('#mpShare').disabled=false;
@@ -223,6 +233,67 @@ export const UI={
     const link=$('#mpInvite').textContent||location.origin+location.pathname+'?room='+$('#mpRoom').value;
     if(navigator.clipboard) navigator.clipboard.writeText(link).then(()=>this.toast('Invite link copied.')).catch(()=>{});
     else this.toast('Invite link: '+link);
+  },
+
+  async resumeMP(){
+    const room=$('#mpRoom').value.trim().toUpperCase()||'PUBLIC';
+    const id=localStorage.getItem('sqtd-id-'+room);
+    if(!id){ this.toast('No saved session for this room.'); return; }
+    $('#mpStatus').textContent='Resuming session…';
+    this.mp=new MPClient('',room);
+    this.mp.onState=s=>this.onMPState(s);
+    try{
+      const r=await this.mp.rejoin(id,$('#mpName').value||'Commander');
+      if(!r.ok) throw new Error(r.error||'Session expired');
+      this.mpJoined=true;
+      $('#mpStatus').textContent=`Resumed as ${r.id} · Team ${r.team} · Room ${room}`;
+      $('#mpReady').disabled=false; $('#mpLeave').disabled=false; $('#mpShare').disabled=false;
+      $('#mpInvite').textContent=location.origin+location.pathname+'?room='+room;
+      Audio.play('click');
+    }catch(e){
+      $('#mpStatus').textContent='Resume failed: '+e.message;
+      localStorage.removeItem('sqtd-id-'+room);
+      this.mp=null;
+    }
+  },
+
+  async browseRooms(){
+    $('#mpRoomList').classList.remove('hidden');
+    $('#mpRoomList').textContent='Loading rooms…';
+    try{
+      const r=await fetch('/mp/rooms').then(x=>x.json());
+      const rooms=r.rooms||[];
+      $('#mpRoomList').innerHTML=rooms.length?rooms.map(x=>
+        `<div class="mp-room" data-room="${x.id}"><b>${x.id}</b><span>${x.humans}/${8} humans · ${x.phase} · wave ${x.wave}${x.full?' · FULL':''}</span></div>`
+      ).join(''):'<div class="mp-room">No rooms yet — create one by joining.</div>';
+      $$('.mp-room[data-room]').forEach(el=>el.onclick=()=>{
+        $('#mpRoom').value=el.dataset.room;
+        $('#mpRoomList').classList.add('hidden');
+        Audio.play('click');
+      });
+    }catch(e){ $('#mpRoomList').textContent='Could not load rooms.'; }
+  },
+
+  toggleChat(){
+    const box=$('#chatBox'), collapsed=box.classList.toggle('collapsed');
+    $('#chatToggle').textContent=collapsed?'+':'−';
+  },
+
+  sendChat(){
+    const inp=$('#chatInput'),text=inp.value.trim();
+    if(!text||!this.mp) return;
+    inp.value='';
+    this.mp.chat(text,$('#mpName').value||'Commander');
+  },
+
+  renderChat(){
+    if(!this.game||!this.game.chat) return;
+    const team=this.game.self?.team||'A';
+    $('#chatTeam').textContent='TEAM '+team;
+    const rows=this.game.chat.filter(m=>m.team===team)
+      .map(m=>`<div class="msg ${m.id===this.mp?.id?'own':''}"><b>${this.escape(m.name)}:</b> ${this.escape(m.text)}</div>`);
+    $('#chatLog').innerHTML=rows.join('')||'<div class="msg ev">No messages yet.</div>';
+    const log=$('#chatLog'); log.scrollTop=log.scrollHeight;
   },
 
   onMPState(snap){
@@ -258,6 +329,9 @@ export const UI={
     $('#endScreen').classList.add('hidden');
     this.buildTowerButtons();
     this.buildSendButtons();
+    $('#chatBox').classList.remove('hidden','collapsed');
+    $('#chatToggle').textContent='−';
+    this.renderChat();
     this.toast(`Team ${this.game.self.team} · defend the Security System!`);
     Audio.play('wave');
     this.updateHUD();
@@ -267,6 +341,8 @@ export const UI={
     if(this.mp) await this.mp.leave();
     this.mp=null; this.mpMode=false; this.mpEntered=false; this.mpJoined=false;
     this.game=null;
+    $('#chatBox').classList.add('hidden');
+    $('#calcScreen').classList.add('hidden');
     $('#mpScreen').classList.add('hidden');
     $('#hud').classList.add('hidden');
     $('#selectScreen').classList.remove('hidden');
@@ -296,6 +372,7 @@ export const UI={
     $('#hud').classList.remove('hidden');
     $('#endScreen').classList.add('hidden');
     $('#pauseScreen').classList.add('hidden');
+    $('#chatBox').classList.add('hidden');
     this.game.paused=false;
     this.buildTowerButtons();
     this.buildSendButtons();
@@ -409,7 +486,10 @@ export const UI={
       <div class="tag">${w.hp.toLocaleString()} HP each</div>
       <div class="tag">DR ${Math.round(w.dr*100)}%</div>
       <div style="margin-top:6px">Next: <b>${WAVES[Math.min(g.wave,WAVES.length-1)].name}</b></div>
+      <div style="margin-top:4px;color:var(--gold)">COUNTER: <b style="color:${DAMAGE_TYPES[this.bestDamage(w.armor)].color}">${this.bestDamage(w.armor)}</b></div>
+      <button id="calcOpen" class="ghost-btn" style="width:100%;margin-top:6px;padding:4px">TOWER CALC</button>
     `;
+    const calcBtn=$('#calcOpen'); if(calcBtn) calcBtn.onclick=()=>this.showCalc();
   },
 
   bindHudButtons(){
@@ -532,6 +612,34 @@ export const UI={
     series.forEach((s,i)=>{ ctx.fillStyle=s.color;ctx.fillText(s.key.toUpperCase(),20+i*80,18); });
   },
 
+  bestDamage(armor){
+    return DMG_LIST.reduce((best,t)=>
+      DAMAGE_TYPES[t].mult[armor]>DAMAGE_TYPES[best].mult[armor]?t:best,'Normal');
+  },
+
+  showCalc(){
+    if(!this.game) return;
+    const g=this.game;
+    const next=WAVES[Math.min(g.wave,WAVES.length)-1];
+    const armor=next.armor;
+    const best=this.bestDamage(armor);
+    $('#calcSubtitle').textContent=`Effective DPS vs ${next.name} — ${armor} armor · best type: ${best}`;
+    const rows=g.builder.towers.map(t=>{
+      const dps=(t.dmg[0]+t.dmg[1])/2*t.as*DAMAGE_TYPES[t.dmgType].mult[armor];
+      const upDps=(t.upDmg[0]+t.upDmg[1])/2*t.as*DAMAGE_TYPES[t.dmgType].mult[armor];
+      return {t,dps,upDps,score:dps/t.cost};
+    }).sort((a,b)=>b.score-a.score);
+    $('#calcTable').innerHTML=
+      '<div class="cr head"><span>Tower</span><span>Type</span><span>DPS</span><span>Up DPS</span><span>DPS / 100m</span></div>'+
+      rows.map(r=>`<div class="cr">
+        <span>${r.t.name} → ${r.t.up}</span>
+        <span style="color:${DAMAGE_TYPES[r.t.dmgType].color}">${r.t.dmgType}</span>
+        <span>${Math.round(r.dps)}</span><span>${Math.round(r.upDps)}</span>
+        <span class="${r.score===rows[0].score?'best':''}">${Math.round(r.score*100)}</span>
+      </div>`).join('');
+    $('#calcScreen').classList.remove('hidden');
+  },
+
   exportLog(){
     if(!this.game) return;
     const data={
@@ -635,12 +743,16 @@ export const UI={
   loop(ts){
     const dt=Math.min(0.05,(ts-this.last)/1000||0); this.last=ts;
     if(this.game){
-      if(this.mpMode){ this.game.events=this.mp?.snap?.events||[]; }
+      if(this.mpMode){ this.game.events=this.mp?.snap?.events||[]; this.game.chat=this.mp?.snap?.chat||[]; }
       else this.game.update(dt);
       this.processEvents();
       render($('#game'),this.game);
       renderEnemy($('#enemyCanvas'),this.game);
-      if(Math.floor(ts/120)!==this.lastHud){ this.lastHud=Math.floor(ts/120); this.updateHUD(); }
+      if(Math.floor(ts/120)!==this.lastHud){
+        this.lastHud=Math.floor(ts/120);
+        this.updateHUD();
+        if(this.mpMode) this.renderChat();
+      }
     }
     requestAnimationFrame(this.loop);
   }

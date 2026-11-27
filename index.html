@@ -141,6 +141,12 @@
       <button id="startWaveBtn" class="start-wave">START WAVE <span>⏎</span></button>
     </div>
 
+    <div id="chatBox" class="chat-box hidden">
+      <div class="chat-head">TEAM CHAT <span id="chatTeam"></span> <button id="chatToggle">−</button></div>
+      <div id="chatLog" class="chat-log"></div>
+      <input id="chatInput" maxlength="200" placeholder="Message your team…">
+    </div>
+
     <div id="toast" class="toast"></div>
     <div id="tooltip" class="tooltip hidden"></div>
   </div>
@@ -158,8 +164,11 @@
       </div>
       <div class="mp-links">
         <button id="mpShare" class="ghost-btn" disabled>COPY INVITE LINK</button>
+        <button id="mpResume" class="ghost-btn">RESUME SESSION</button>
+        <button id="mpBrowse" class="ghost-btn">BROWSE ROOMS</button>
         <span id="mpInvite"></span>
       </div>
+      <div id="mpRoomList" class="mp-room-list hidden"></div>
       <div id="mpPlayers" class="mp-players">Not connected.</div>
       <div class="mp-actions">
         <button id="mpReady" class="big-start small" disabled>READY</button>
@@ -186,6 +195,15 @@
       <div id="endStats" class="end-stats"></div>
       <button id="againBtn" class="big-start small">PLAY AGAIN</button>
       <button id="menuBtn" class="ghost-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <div id="calcScreen" class="overlay hidden">
+    <div class="dialog wide">
+      <h2>TOWER EFFECTIVENESS</h2>
+      <p class="mp-sub" id="calcSubtitle">Effective DPS of each blueprint against the next wave.</p>
+      <div id="calcTable" class="calc-table"></div>
+      <button id="closeCalc" class="big-start small">CLOSE</button>
     </div>
   </div>
 

@@ -266,8 +266,9 @@ function drawUnits(ctx,units,ctx2){
     }
     if(u.dead) ctx.globalAlpha=1;
     // status dots
-    if(u.buff('slow')>0){ ctx.fillStyle='#7dd3fc';ctx.beginPath();ctx.arc(0,-R-18,2,0,TAU);ctx.fill(); }
-    if(u.buff('dot')>0){ ctx.fillStyle='#b07cff';ctx.beginPath();ctx.arc(5,-R-18,2,0,TAU);ctx.fill(); }
+    const hasBuff=t=>typeof u.buff==='function'?u.buff(t)>0:(u.buffs||[]).includes(t);
+    if(hasBuff('slow')){ ctx.fillStyle='#7dd3fc';ctx.beginPath();ctx.arc(0,-R-18,2,0,TAU);ctx.fill(); }
+    if(hasBuff('dot')){ ctx.fillStyle='#b07cff';ctx.beginPath();ctx.arc(5,-R-18,2,0,TAU);ctx.fill(); }
     ctx.restore();
   }
 }
@@ -353,7 +354,8 @@ export function renderEnemy(canvas,game){
   ctx.fillStyle='#3fd9b0';ctx.fillRect(1,sy-8,5,16);
   const sx=x=>x/1000*w, yy=y=>(y-150)/300*h;
   for(const u of game.lanes.enemy.units){
-    if(!u.alive()) continue;
+    const alive=typeof u.alive==='function'?u.alive():(!u.dead&&u.hp>0);
+    if(!alive) continue;
     ctx.fillStyle=u.role==='attacker'?'#ff8a5b':(u.owner==='player'?'#3fd9b0':'#ff5b5b');
     ctx.beginPath();ctx.arc(sx(u.x),yy(u.y),u.boss?4:2,0,TAU);ctx.fill();
   }

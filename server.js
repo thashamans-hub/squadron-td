@@ -87,6 +87,18 @@ const server=http.createServer(async(req,res)=>{
         json(res,{id:player.id,team:player.team,room});
         return;
       }
+      if(p==='/mp/rejoin'){
+        const p=g.rejoin(b.player,b.name);
+        if(!p){ json(res,{error:'Session expired. Join the room again.'},404); return; }
+        json(res,{ok:true,id:p.id,team:p.team,room});
+        return;
+      }
+      if(p==='/mp/chat'){
+        const m=g.say(b.player,b.name,b.text);
+        if(!m){ json(res,{error:'Unknown player'},400); return; }
+        json(res,{ok:true,message:m});
+        return;
+      }
       if(p==='/mp/ready'){ g.setReady(b.player,b.ready); json(res,{ok:true,ready:!!b.ready}); return; }
       if(p==='/mp/start'){
         if(!g.players.some(x=>x.id===b.player)){ json(res,{error:'Unknown player'},400); return; }

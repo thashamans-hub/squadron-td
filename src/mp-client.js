@@ -30,6 +30,12 @@ export class MPClient {
     return r;
   }
 
+  async rejoin(id,name='Commander'){
+    const r=await post(this.base+'/mp/rejoin',{player:id,room:this.room,name});
+    if(r.ok){ this.id=r.id; this.team=r.team; this.startPolling(); }
+    return r;
+  }
+  chat(text,name='Commander'){ if(!this.id) return; return post(this.base+'/mp/chat',{player:this.id,room:this.room,name,text}); }
   async ready(on){ return post(this.base+'/mp/ready',{player:this.id,room:this.room,ready:on}); }
   async start(){ return post(this.base+'/mp/start',{player:this.id,room:this.room}); }
   async leave(){ if(this.polling) clearInterval(this.polling); this.polling=null; return post(this.base+'/mp/leave',{player:this.id,room:this.room}); }
@@ -86,7 +92,7 @@ export class MPClient {
       wave:snap.wave, timer:snap.timer, time:snap.time,
       over:snap.over, paused:false, speed:1,
       hoverTile:null, selectedTier:-1,
-      events:snap.events||[], log:[],
+      events:snap.events||[], chat:snap.chat||[], log:[],
       stats:{perWave:[],totals:{kills:0,leaks:0,damage:0,sends:0}},
       difficulty:{id:'normal',name:'MULTIPLAYER'},
       opts:{waves:1,builderMode:'select',practice:false},

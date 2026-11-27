@@ -34,6 +34,10 @@
 | FR-28 | In-game patch-notes and how-to-play viewer | Implemented |
 | FR-29 | Public deployment: Docker/Render/Railway/Fly configs + `/health` | Implemented |
 | FR-30 | Multiple rooms, room codes and shareable invite links | Implemented |
+| FR-31 | Session resume after page reload | Implemented |
+| FR-32 | Public room browser | Implemented |
+| FR-33 | Per-team chat with server-side broadcast | Implemented |
+| FR-34 | Damage-type counter intel and effective-DPS tower calculator | Implemented |
 
 ## Non-functional requirements
 

@@ -1,5 +1,13 @@
 # Workspace Changelog
 
+## 2026-11-27 - Squadron TD Next Level
+- **Squadron TD (live at squadron-td.onrender.com)**
+  - Reconnect/RESUME SESSION, publit rum (BROWSE ROOMS), lagchatt i matchen.
+  - Wave-counter (bästa skadetyp mot vågens armor) och TOWER CALC-modal
+    (effektiv DPS per mineral mot nästa våg).
+  - Render-buggar för snapshot-units åtgärdade (`buff`/`alive` fallback).
+  - README/REQUIREMENTS/MEGA_PLAN uppdaterade.
+
 ## 2026-11-26 - Squadron TD Public Website
 - **Squadron TD (browser tribute)**
   - Publik webbplats: flera rum med rumskoder, join-länkar (`?room=CODE`),

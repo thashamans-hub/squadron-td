@@ -28,6 +28,7 @@ export class MPGame {
     this.combatClock=0;
     this.spawnQueue=[];
     this.events=[];
+    this.chat=[];
     this.over=false;
     this.winner=null;
     this.nextId=1;
@@ -66,6 +67,26 @@ export class MPGame {
     delete this.lanes[id];
     this.emit('leave',{id});
     if(this.phase!==Phase.LOBBY&&this.players.filter(p=>!p.bot).length===0){ this.over=true; this.phase=Phase.GAMEOVER; }
+  }
+
+  rejoin(id,name){
+    const p=this.players.find(x=>x.id===id);
+    if(!p||p.bot) return null;
+    p.connected=true; p.lastSeen=Date.now();
+    if(name) p.name=String(name).slice(0,20);
+    this.emit('rejoin',{id:p.id,name:p.name,team:p.team});
+    return p;
+  }
+
+  say(id,name,text){
+    const p=this.players.find(x=>x.id===id);
+    if(!p) return null;
+    const msg={id,team:p.team,name:String(name||p.name).slice(0,20),
+      text:String(text||'').slice(0,200),t:Math.round(this.time)};
+    this.chat.push(msg);
+    if(this.chat.length>50) this.chat.shift();
+    this.emit('chat',msg);
+    return msg;
   }
 
   setReady(id,ready){
@@ -518,7 +539,8 @@ export class MPGame {
         projectiles:l.projectiles.map(p=>({x:p.x,y:p.y,color:p.color,trail:p.trail})),
         effects:l.effects.map(e=>({type:e.type,x:e.x,y:e.y,r:e.r,text:e.text,color:e.color,time:e.time,vy:e.vy}))
       }])),
-      events:this.events.splice(0)
+      events:this.events.splice(0),
+      chat:this.chat.slice(-50)
     };
   }
 }
