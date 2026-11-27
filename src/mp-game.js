@@ -4,7 +4,7 @@
    Reuses the same UnitEntity / DamageCalculator / PlayerBoard primitives
    as the single-player engine.
    ============================================================ */
-import { WAVES, SENDS, ECON, BUILDERS, getBuilder, getWave } from './data.js';
+import { WAVES, SENDS, ECON, BUILDERS, getBuilder, getWave, gasCapFor, orbCost, SS_ORBS } from './data.js';
 import { Phase, GRID, UnitEntity, DamageCalculator, SecuritySystem, PlayerBoard } from './engine.js';
 
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -14,6 +14,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export class MPGame {
   constructor(opts={}){
     this.mode=opts.mode||'standard';
+    this.ssOrbs={A:{red:0,blue:0,green:0},B:{red:0,blue:0,green:0}};
     this.players=[];
     this.teams={
       A:{id:'A',ss:new SecuritySystem('player'),income:0,gas:0},
@@ -234,6 +235,18 @@ export class MPGame {
         const ss=this.teams[p.team].ss; ss.maxHp+=ECON.ssUpgradeHp; ss.hp+=ECON.ssUpgradeHp;
         b.income+=4; return {ok:true};
       }
+      case 'orb': {
+        if(!SS_ORBS[args.color]) return this.no(p,'Unknown orb.');
+        const owned=this.ssOrbs[p.team][args.color]||0;
+        const cost=orbCost(args.color,owned);
+        if(b.gas<cost) return this.no(p,'Not enough gas.');
+        b.gas-=cost; this.ssOrbs[p.team][args.color]=owned+1; b.income+=4;
+        const ss=this.teams[p.team].ss;
+        if(args.color==='red') ss.damageBonus+=12;
+        if(args.color==='blue'){ ss.maxShield+=350; ss.shield+=350; }
+        if(args.color==='green'){ ss.maxHp+=1000; ss.hp+=1000; ss.regen+=2; }
+        this.emit('orb',{player:p.id,color:args.color,cost}); return {ok:true};
+      }
       case 'send': {
         const s=SENDS[args.index]; if(!s||b.gas<s.gas) return this.no(p,'Not enough gas.');
         b.gas-=s.gas; b.income+=s.income; p.sends.push(args.index);
@@ -294,7 +307,10 @@ export class MPGame {
   }
 
   endCombat(){
-    for(const p of this.players) p.board.minerals+=p.board.income;
+    for(const p of this.players){
+      p.board.gas=Math.min(p.board.gas,gasCapFor(this.wave)); // Gas Cap mode
+      p.board.minerals+=p.board.income;
+    }
     this.wave++;
     this.phase=Phase.ROUND_END; this.phaseTime=0;
     this.emit('waveEnd',{wave:this.wave-1});
@@ -387,6 +403,17 @@ export class MPGame {
 
   updateLane(lane,dt){
     const units=lane.units;
+    const ss=lane.ss;
+    if(ss.regen>0&&ss.hp>0) ss.hp=Math.min(ss.maxHp,ss.hp+ss.regen*dt);
+    ss.cd-=dt;
+    if(ss.hp>0&&ss.cd<=0){
+      let near=null,nd=7;
+      for(const u of units){
+        if(!u.alive()||u.role!=='attacker') continue;
+        const d=dist(ss,u); if(d<nd){ nd=d; near=u; }
+      }
+      if(near){ ss.cd=1; this.damage(near,25+ss.damageBonus,ss,lane); }
+    }
     for(const u of units){
       if(!u.alive()) continue;
       u.animation+=dt; u.hitFlash=Math.max(0,u.hitFlash-dt*4);
@@ -652,6 +679,7 @@ export class MPGame {
       time:Math.round(this.time*100)/100,over:this.over,winner:this.winner,
       ss:{A:{hp:Math.round(this.teams.A.ss.hp),maxHp:this.teams.A.ss.maxHp},
           B:{hp:Math.round(this.teams.B.ss.hp),maxHp:this.teams.B.ss.maxHp}},
+      ssOrbs:this.ssOrbs,
       players:this.players.map(p=>({
         id:p.id,name:p.name,team:p.team,builderId:p.builderId,ready:p.ready,bot:p.bot,
         targeting:p.targeting||'closest',

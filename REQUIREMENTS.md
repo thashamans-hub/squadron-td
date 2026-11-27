@@ -57,6 +57,10 @@
 | FR-51 | Spell vs Psionic deals exactly 0 damage | Implemented |
 | FR-52 | Wiki-exact Nature costs, attributes and three-stage upgrade | Implemented |
 | FR-53 | Ancient Ancestry and Nature Winter's Grasp passives (solo + MP) | Implemented |
+| FR-54 | Security System orbs with exact colour costs/effects | Implemented |
+| FR-55 | Gas Cap formula per wave (solo + MP) | Implemented |
+| FR-56 | Three Ex starting resources (600 minerals / 15 supply) | Implemented |
+| FR-57 | Veteran mutator (creep scaling + 50% gas) | Implemented |
 | FR-42 | Pixel-space range/aggro conversion from grid-cell data | Implemented |
 | FR-43 | Ability parity between solo and authoritative multiplayer | Implemented |
 | FR-44 | Targeting priority transmitted to the authoritative host | Implemented |

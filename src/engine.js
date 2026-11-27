@@ -14,7 +14,7 @@
      CommandManager     validates every Cmd* intent before mutating state
    ============================================================ */
 import { BUILDERS, WAVES, SENDS, ECON, DAMAGE_TYPES, damageMultiplier, getBuilder,
-         MUTATORS, TARGETING_MODES, DIFFICULTIES, getWave } from './data.js';
+         MUTATORS, TARGETING_MODES, DIFFICULTIES, getWave, gasCapFor, orbCost, SS_ORBS } from './data.js';
 
 const rnd = (a,b)=>a+Math.random()*(b-a);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
@@ -50,6 +50,8 @@ export class SecuritySystem {
     this.maxHp=ECON.ssBaseHp; this.hp=this.maxHp;
     this.shield=0; this.maxShield=0;
     this.armor='Massive'; this.glyph='◈'; this.hitFlash=0;
+    this.damageBonus=0; this.regen=0; this.maxEnergy=0; this.energy=0;
+    this.cd=0; this.owner='player';
   }
   takeDamage(amount,attackType='Normal'){
     let dmg=DamageCalculator.calculate(amount,attackType,this.armor);
@@ -125,7 +127,8 @@ export class EconomyManager {
     game.gasTickAcc+=dt;
     while(game.gasTickAcc>=1){
       game.gasTickAcc-=1;
-      b.gas+=EconomyManager.gasRate(b,game.hasMutator('bonanza')?1.5:1);
+      const gasBonus=(game.hasMutator('bonanza')||game.hasMutator('veteran'))?1.5:1;
+      b.gas+=EconomyManager.gasRate(b,gasBonus);
       game.aiGas+=12+game.wave*2;
     }
     if(b.workerSlow>0) b.workerSlow=Math.max(0,b.workerSlow-dt);
@@ -292,6 +295,20 @@ export class CommandManager {
     ss.maxHp+=ECON.ssUpgradeHp; ss.hp+=ECON.ssUpgradeHp; b.income+=4;
     return true;
   }
+  CmdBuyOrb(color){
+    const g=this.game,b=g.board;
+    if(!SS_ORBS[color]) return g.fail('Unknown orb.');
+    const owned=g.ssOrbs[color]||0;
+    const cost=orbCost(color,owned);
+    if(b.gas<cost) return g.fail('Not enough gas.');
+    b.gas-=cost; g.ssOrbs[color]=owned+1; b.income+=4;
+    const ss=g.lanes.player.ss;
+    if(color==='red') ss.damageBonus+=12;
+    if(color==='blue'){ ss.maxShield+=350; ss.shield+=350; ss.maxEnergy+=100; ss.energy+=100; }
+    if(color==='green'){ ss.maxHp+=1000; ss.hp+=1000; ss.regen+=2; }
+    g.emit('orb',{color,cost});
+    return true;
+  }
   CmdBuySend(i){
     const g=this.game,b=g.board,s=SENDS[i];
     if(!s) return g.fail('Unknown send.');
@@ -328,6 +345,9 @@ export class Game {
     if(this.opts.builderMode==='chaosRefined') this.rollSharedBuilder();
     this.boards={ player:new PlayerBoard('player'), enemy:new PlayerBoard('enemy') };
     this.board=this.boards.player;
+    // Three Ex mode: triple creeps, double starting minerals, +5 supply.
+    if(this.opts.waves===3){ this.board.minerals=600; this.board.supplyMax=15; }
+    this.ssOrbs={red:0,blue:0,green:0};
     this.lanes={ player:new Lane('player'), enemy:new Lane('enemy') };
     this.machine=new MatchStateMachine(this);
     this.commands=new CommandManager(this);
@@ -505,7 +525,8 @@ export class Game {
   spawnCreep(w,lane,mini=false){
     const mult=this.opts.waves,boss=w.boss||mini;
     const hp=w.hp*(1+(mult-1)*0.15)*this.difficulty.hp*
-      (this.hasMutator('bonanza')?1.15:1)*(mini?2.4:1);
+      (this.hasMutator('bonanza')?1.15:1)*
+      (this.hasMutator('veteran')?1+this.wave*0.02:1)*(mini?2.4:1);
     const dbase=w.bonus*this.difficulty.dmg*(mini?2:1);
     const u=new UnitEntity({
       x:lane==='player'?930:100,y:rnd(220,380),role:'attacker',owner:'enemy',kind:'creep',
@@ -578,6 +599,7 @@ export class Game {
   }
 
   endCombat(){
+    this.gas=Math.min(this.gas,gasCapFor(this.wave)); // Gas Cap mode
     const gained=this.income;
     this.minerals+=gained; // RoundEndPhase: income distribution
     this.stats.totals.kills+=this.waveKills;
@@ -616,6 +638,22 @@ export class Game {
   /* ---------------- combat AI ---------------- */
   updateLane(lane,dt,which){
     const units=lane.units;
+    const ss=lane.ss;
+    if(ss.regen>0&&ss.hp>0) ss.hp=Math.min(ss.maxHp,ss.hp+ss.regen*dt);
+    // The Security System is the only player-controllable attacker in the original.
+    ss.cd-=dt;
+    if(ss.hp>0&&ss.cd<=0){
+      let near=null,nd=7;
+      for(const u of units){
+        if(!u.alive()||u.role!=='attacker') continue;
+        const d=dist(ss,u); if(d<nd){ nd=d; near=u; }
+      }
+      if(near){
+        ss.cd=1;
+        this.damage(near,25+ss.damageBonus,ss,lane,false);
+        ss.energy=Math.max(0,ss.energy-2);
+      }
+    }
     for(const u of units){
       if(!u.alive()) continue;
       u.animation+=dt; u.hitFlash=Math.max(0,u.hitFlash-dt*4);

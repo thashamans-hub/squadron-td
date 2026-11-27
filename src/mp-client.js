@@ -110,7 +110,7 @@ export class MPClient {
       targeting:client.targeting,
       mutators:[],
       self:{id:me.id,team:me.team,name:me.name},
-      players:snap.players,
+      players:snap.players, ssOrbs:snap.ssOrbs||{},
       commands:{
         CmdPlaceTower:(c,r,t)=>client.send('place',{col:c,row:r,tier:t}),
         CmdUpgradeTower:t=>client.send('upgrade',{uid:t.uid}),

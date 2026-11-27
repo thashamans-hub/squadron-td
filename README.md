@@ -186,6 +186,16 @@ Yggdrasil → Tree of Life → Tree of Knowledge). Nature costs/attributes are t
 verbatim from the wiki table, and the Ancient (Ancestry 8% shields) and Nature
 (Winter's Grasp slow/entangle) racial passives are simulated in both solo and MP.
 
+From the Security System and mode-selection wiki pages:
+- **Security System orbs** — Red (+12 damage), Blue (+350 shields/energy),
+  Green (+1000 life, +2 regen). Each orb costs `80 + 10 × orbs of that colour
+  already bought`, grants +4 income, and is team-shared in multiplayer.
+- **Gas Cap** — 10×wave+40 (1–10), 20×wave+80 (11–20), 30×wave+160 (21–30),
+  uncapped at 31.
+- **Three Ex** — triple creeps, 600 starting minerals and 15 supply.
+- **Veteran** — mutator with stronger creeps and +50 % refinery gas.
+- The Security System auto-attacks nearby leaked creeps and regenerates from green orbs.
+
 This is an independent tribute implementation with original vector visuals — it does
 not include or redistribute Blizzard or community map art assets. The map archive
 itself (`SquadTD.SC2Map`, ~8.2 MB) is not downloadable without a signed-in Battle.net

@@ -87,3 +87,21 @@
 - CO-OP/1v1 i select-screen och MP-lobby (gameMode i /mp/join, MPGame.mode).
 - Replay-import via FileReader, COACH-panel med damage/armor/DPS-radgivning.
 - Verifierat: npm test 26/26, headless v32->33, browser smoke (coach) utan fel.
+
+---
+
+# MEGA PLAN v6 — Online-granskning mot originalkallorna
+
+## 0. Nya fynd (kallor: Fandom raw via Jina)
+- Security System: 3 orb-typer (Rod/Blad/Grön), +4 income, kostnad 80+10*antal
+  av samma farg; team-delat. 10 infusion-kombinationer med 3-stegs bonusar.
+- Mode Selections: 3x ger 3x creeps + 2x startmineral +5 supply; Veteran
+  (starkare creeps, +50% gas); Gas Cap formel per wave; Reflex (SP).
+- Creep-tabellen bekraftar v1-31 (v31 Unarmoured = Biological, v17 Mech = Mechanical).
+
+## 1. Atgarder
+- SS-orbs med exakt kostnad/effekt i solo + MP, team-delat.
+- Gas Cap per wave (10*w+40, 20*w+80, 30*w+160, v31 none).
+- 3x-start: 600 mineral, 15 supply.
+- Veteran-lage: +20% creep-HP per 5 wave, +50% gas.
+- Verifiering: tester, browser, push, deploy, zip.

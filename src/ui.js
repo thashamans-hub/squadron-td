@@ -2,7 +2,7 @@
    Squadron Tower Defense - interface layer
    ============================================================ */
 import { BUILDERS, WAVES, SENDS, ECON, DAMAGE_TYPES, ARMOR_TYPES, getBuilder,
-         MUTATORS, TARGETING_MODES, DIFFICULTIES, DMG_LIST, getWave } from './data.js';
+         MUTATORS, TARGETING_MODES, DIFFICULTIES, DMG_LIST, getWave, orbCost, SS_ORBS } from './data.js';
 import { Game, Phase, GRID } from './engine.js';
 import { render, renderEnemy, getView } from './render.js';
 import { Audio } from './audio.js';
@@ -65,6 +65,9 @@ export const UI={
     $('#settingsBtn').onclick=()=>this.showSettings(true);
     $('#closeSettings').onclick=()=>this.showSettings(false);
     $('#volumeRange').oninput=e=>this.setVolume(Number(e.target.value));
+    $('#orbRed').onclick=()=>this.buyOrb('red');
+    $('#orbBlue').onclick=()=>this.buyOrb('blue');
+    $('#orbGreen').onclick=()=>this.buyOrb('green');
     $('#saveBuild').onclick=()=>this.saveBuild();
     $('#loadBuild').onclick=()=>this.loadBuild();
     $('#mpReady').onclick=()=>this.mp?.ready(!this.mpReadyOn);
@@ -244,6 +247,13 @@ export const UI={
     Audio.volume=v/100;
     $('#volumeValue').textContent=v+'%';
     localStorage.setItem('sqtd-volume',String(v));
+  },
+
+  buyOrb(color){
+    if(!this.game) return;
+    const ok=this.mpMode?this.mp?.send('orb',{color}):this.game.commands.CmdBuyOrb(color);
+    if(ok) this.toast(`${SS_ORBS[color].name} purchased — ${SS_ORBS[color].effect}.`);
+    this.updateHUD();
   },
 
   saveBuild(){
@@ -764,6 +774,14 @@ export const UI={
     $('#supplyBtn').disabled=!build||g.minerals<uc||g.supplyMax>=ECON.maxSupply;
     $('#ssUpBtn').innerHTML=`<b>SECURITY SYSTEM UPGRADE</b> ${ec}g<small>+${ECON.ssUpgradeHp} HP · +4 income</small>`;
     $('#ssUpBtn').disabled=g.gas<ec;
+    const orbState=this.mpMode?(g.players?.find(p=>p.id===this.mp?.id)?.team||'A'):null;
+    for(const c of ['red','blue','green']){
+      const owned=this.mpMode?(g.ssOrbs?.[orbState]?.[c]||0):(g.ssOrbs?.[c]||0);
+      const cost=orbCost(c,owned);
+      const el=$(`#orb${c[0].toUpperCase()+c.slice(1)}`);
+      el.textContent=`${SS_ORBS[c].glyph} ${c.toUpperCase()} ${cost}g`;
+      el.disabled=g.gas<cost;
+    }
 
     $('#waveIntel').innerHTML=`
       <div class="tag" style="color:${DAMAGE_TYPES[w.dmgType].color}">${DAMAGE_TYPES[w.dmgType].glyph} ${w.dmgType} damage</div>

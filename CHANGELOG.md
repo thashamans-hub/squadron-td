@@ -49,6 +49,13 @@
   - Kvalitet: `npm test` med 17 headless regressionstester (alla gröna).
   - README/REQUIREMENTS/MEGA_PLAN/CHANGELOG uppdaterade.
 
+## 2026-11-27 - Squadron TD Online Rules Pass
+- **Squadron TD (live)**
+  - SS-orber (Rod/Blad/Grön) med exakt kostnad 80+10*antal, +4 income och
+    team-delning i MP; SS:autoattack och grön regen.
+  - Gas Cap-formel, 3x-startresurser och Veteran-mutator fran originalets regler.
+  - npm test 34/34.
+
 ## 2026-11-27 - Squadron TD Deeper Check
 - **Squadron TD (live)**
   - Nature: exakta kostnader/attribut fran wiki-tabellen och 3 steg

@@ -27,6 +27,21 @@ export const ARMOR_TYPES = {
   Heroic:     { color:'#ffe066', glyph:'★' }
 };
 
+/* Gas Cap mode (default since 1.35): maximum gas carried into the next round. */
+export function gasCapFor(wave){
+  if(wave>=31) return Infinity;
+  if(wave<=10) return 10*wave+40;
+  if(wave<=20) return 20*wave+80;
+  return 30*wave+160;
+}
+
+export const SS_ORBS={
+  red:   { name:'RED ORB',   glyph:'●', effect:'+12 Security System damage' },
+  blue:  { name:'BLUE ORB',  glyph:'○', effect:'+350 shields, +100 energy' },
+  green: { name:'GREEN ORB', glyph:'◈', effect:'+1000 life, +2 life regen' }
+};
+export function orbCost(color,owned){ return 80+10*(owned||0); }
+
 export const ATTR_LIST = Object.keys(ARMOR_TYPES);
 export const DMG_LIST = Object.keys(DAMAGE_TYPES);
 
@@ -555,7 +570,8 @@ export const MUTATORS = [
   { id:'miniboss',    name:'MINI BOSSES',    glyph:'☠', desc:'Extra bosses every 5th wave with spell immunity.', cost:1 },
   { id:'shared',      name:'SHARED VISION',  glyph:'◉', desc:'Enemy lane is fully revealed and you see their sends early.', cost:0 },
   { id:'bonanza',     name:'GAS BONANZA',    glyph:'≈', desc:'Workers produce +50% gas, but creeps have +15% health.', cost:1 },
-  { id:'overdrive',   name:'OVERDRIVE',      glyph:'⚡', desc:'All attack speeds +20%, build phase 5s shorter.', cost:1 }
+  { id:'overdrive',   name:'OVERDRIVE',      glyph:'⚡', desc:'All attack speeds +20%, build phase 5s shorter.', cost:1 },
+  { id:'veteran',     name:'VETERAN',        glyph:'★', desc:'Creeps grow stronger each wave; refinery gas +50%.', cost:1 }
 ];
 
 /* ============================================================
