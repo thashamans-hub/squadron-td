@@ -213,8 +213,14 @@ export function renderDHMini(canvas,game){
   ctx.fillStyle='rgba(239,68,68,.14)';
   [1652,2248].forEach(x=>ctx.fillRect((x-115)*sx,130*sy,230*sx,1240*sy));
   ctx.fillRect(1537*sx,670*sy,826*sx,160*sy);
+  // Fog of War: enemy half is silhouettes only, no tower/unit intel
+  ctx.fillStyle='rgba(3,6,9,.72)';
+  ctx.fillRect(1500*sx,120*sy,1100*sx,1280*sy);
+  ctx.fillStyle='rgba(239,68,68,.5)';ctx.font='700 9px "JetBrains Mono"';ctx.textAlign='center';
+  ctx.fillText('FOG OF WAR',2050*sx,760*sy);
   [DH.ss.WEST,DH.ss.EAST].forEach(ss=>{ctx.fillStyle=ss.color;ctx.beginPath();ctx.arc(ss.x*sx,ss.y*sy,4,0,Math.PI*2);ctx.fill()});
   DH.players.forEach(p=>{
+    if(p.team==='EAST') return; // hidden under fog
     ctx.fillStyle=p.color;
     const list=p.human?(game.towers||[]):AI_TOWERS[p.id];
     const gw=ISO_CONFIG.cols*DH.tile.w,gh=ISO_CONFIG.rows*DH.tile.h;

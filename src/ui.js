@@ -12,7 +12,7 @@ import { Profile, ACHIEVEMENTS } from './profile.js';
 import { ReplayRecorder, Replay, downloadReplay } from './replay.js';
 import { loadCareer, saveCareer, levelOf, xpProgress, unlockLevel, isUnlocked, awardMatch } from './progression.js';
 import { screenToGrid, GRID_MASK, ISO_CONFIG } from './iso.js';
-import { DH, dhScreenToCell, dhPanTo, dhPanBy, dhFocusPlayer, dhClamp } from './dh.js';
+import { DH, dhScreenToCell, dhPanTo, dhPanBy, dhFocusPlayer, dhClamp, renderDHMini } from './dh.js';
 
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
@@ -71,7 +71,6 @@ export const UI={
     $('#orbRed').onclick=()=>this.buyOrb('red');
     $('#orbBlue').onclick=()=>this.buyOrb('blue');
     $('#orbGreen').onclick=()=>this.buyOrb('green');
-    $('#topStartBtn').onclick=()=>{ if(this.game?.commands.CmdStartWave()){ Audio.play('wave'); } this.updateHUD(); };
     $('#dhMini').addEventListener('click',e=>{
       const r=e.currentTarget.getBoundingClientRect();
       dhPanTo((e.clientX-r.left)/r.width*DH.world.w,(e.clientY-r.top)/r.height*DH.world.h);
@@ -786,6 +785,24 @@ export const UI={
     $('#supplyBtn').disabled=!build||g.minerals<uc||g.supplyMax>=ECON.maxSupply;
     $('#ssUpBtn').innerHTML=`<b>SECURITY SYSTEM UPGRADE</b> ${ec}g<small>+${ECON.ssUpgradeHp} HP · +4 income</small>`;
     $('#ssUpBtn').disabled=g.gas<ec;
+    const roster=$('#teamRoster');
+    if(roster){
+      let rows;
+      if(Array.isArray(g.players)&&g.players.length){
+        const myTeam=g.self?.team||(g.players[0]?.team)||'A';
+        rows=g.players.filter(p=>p.team===myTeam).map(p=>
+          `<div class="tr"><b>${this.escape(p.name||p.id)}</b><span>${p.towers?.length||p.towers||0} towers · ${p.leaks||0} leaks</span></div>`);
+      } else {
+        const n=g.towers?.length||0, wave=g.wave||1;
+        rows=[
+          `<div class="tr"><b>YOU (P1)</b><span>${n} towers · ${g.leaks||0} leaks</span></div>`,
+          `<div class="tr"><b>ALLY 2</b><span>${Math.max(2,wave)} towers · 0 leaks</span></div>`,
+          `<div class="tr"><b>ALLY 3</b><span>${Math.max(2,wave-1)} towers · 0 leaks</span></div>`,
+          `<div class="tr"><b>ALLY 4</b><span>${Math.max(1,wave-2)} towers · 0 leaks</span></div>`
+        ];
+      }
+      roster.innerHTML=rows.join('');
+    }
     const orbState=this.mpMode?(g.players?.find(p=>p.id===this.mp?.id)?.team||'A'):null;
     for(const c of ['red','blue','green']){
       const owned=this.mpMode?(g.ssOrbs?.[orbState]?.[c]||0):(g.ssOrbs?.[c]||0);
@@ -1095,7 +1112,15 @@ export const UI={
       if(this.mpMode&&!this.endShown&&this.mp?.snap?.over)
         this.finishMatch(this.mp.snap.winner===this.game.self?.team);
       render($('#game'),this.game);
-      renderEnemy($('#enemyCanvas'),this.game);
+      if(this.game.dhEnabled){
+        renderDHMini($('#dhMini'),this.game);
+        $('#enemyCanvas').style.display='none';
+        $('#enemyCanvas').parentElement.style.display='none';
+      } else {
+        $('#enemyCanvas').style.display='';
+        $('#enemyCanvas').parentElement.style.display='';
+        renderEnemy($('#enemyCanvas'),this.game);
+      }
       if(Math.floor(ts/120)!==this.lastHud){
         this.lastHud=Math.floor(ts/120);
         this.updateHUD();

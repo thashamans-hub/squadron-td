@@ -49,6 +49,14 @@
   - Kvalitet: `npm test` med 17 headless regressionstester (alla gröna).
   - README/REQUIREMENTS/MEGA_PLAN/CHANGELOG uppdaterade.
 
+## 2026-11-27 - UI Finetuning
+- **Squadron TD (live)**
+  - Double-H-minimap renderas i rutan nere till vanster med klick-panorering
+    och Fog of War over motstandarnas H.
+  - TEAM STATUS for vara 4 spelare i hogerpanelen.
+  - Borttagen dubbel START WAVE-knapp i top-baren (endast bottenpanelen kvar).
+  - Radar mellan pris och subtext i WAR CENTER-knapparna.
+
 ## 2026-11-27 - Main Game Double-H Map
 - **Squadron TD (live)**
   - Huvudspelet anvander nu Double-H-kartan med bevarad isometrisk rymdgrafik,
