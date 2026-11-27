@@ -774,6 +774,10 @@ export const UI={
     $('#supplyBtn').disabled=!build||g.minerals<uc||g.supplyMax>=ECON.maxSupply;
     $('#ssUpBtn').innerHTML=`<b>SECURITY SYSTEM UPGRADE</b> ${ec}g<small>+${ECON.ssUpgradeHp} HP · +4 income</small>`;
     $('#ssUpBtn').disabled=g.gas<ec;
+    $('#ccWorkers').textContent=g.workers;
+    $('#ccArmor').textContent=(this.mpMode?(g.ssOrbs?.[g.self?.team]?.blue||0):(g.ssOrbs?.blue||0));
+    $('#ccSpeed').textContent=g.board.speedLevel||0;
+    $('#ccGasRate').textContent=rate;
     const orbState=this.mpMode?(g.players?.find(p=>p.id===this.mp?.id)?.team||'A'):null;
     for(const c of ['red','blue','green']){
       const owned=this.mpMode?(g.ssOrbs?.[orbState]?.[c]||0):(g.ssOrbs?.[c]||0);

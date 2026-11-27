@@ -124,24 +124,30 @@
       <div class="ss-bar enemy"><div class="ss-label">ENEMY SECURITY SYSTEM</div><div class="bar"><i id="ssEnemyBar"></i></div><span id="ssEnemyText">3000/3000</span></div>
     </div>
 
-    <div id="buildPanel" class="side-panel left-panel">
-      <div class="panel-title">BUILD <span id="phaseHint">- place your defense</span></div>
-      <div class="tower-buttons" id="towerButtons"></div>
-      <div class="preset-row">
-        <button id="saveBuild" class="ghost-btn">SAVE BUILD</button>
-        <button id="loadBuild" class="ghost-btn">LOAD BUILD</button>
-      </div>
-      <div class="panel-section-title">ECONOMY</div>
-      <div class="econ-buttons">
-        <button class="econ-btn" id="workerBtn"></button>
-        <button class="econ-btn" id="gasBtn"></button>
-        <button class="econ-btn" id="speedBtn"></button>
-        <button class="econ-btn" id="supplyBtn"></button>
-        <button class="econ-btn" id="ssUpBtn"></button>
-        <div class="orb-row">
-          <button class="econ-btn orb" id="orbRed" title="Red orb: +12 SS damage">● RED</button>
-          <button class="econ-btn orb" id="orbBlue" title="Blue orb: +350 shields">○ BLUE</button>
-          <button class="econ-btn orb" id="orbGreen" title="Green orb: +1000 life +2 regen">◈ GREEN</button>
+    <div id="buildPanel" class="command-card">
+      <div class="cc-slots" id="towerButtons"></div>
+      <div class="cc-info">
+        <div class="cc-portrait">◆</div>
+        <div class="cc-details">
+          <div class="cc-name">WAR CENTER <span id="phaseHint">- build phase</span></div>
+          <div class="cc-bar"><i></i></div>
+          <div class="cc-stats"><span>Workers: <b id="ccWorkers">0</b></span><span>Armor: <b id="ccArmor">0</b></span><span>Speed: <b id="ccSpeed">0</b></span><span>Gas: <b id="ccGasRate">0.0</b>/s</span></div>
+        </div>
+        <div class="cc-actions">
+          <button class="econ-btn" id="workerBtn"></button>
+          <button class="econ-btn" id="gasBtn"></button>
+          <button class="econ-btn" id="speedBtn"></button>
+          <button class="econ-btn" id="supplyBtn"></button>
+          <button class="econ-btn" id="ssUpBtn"></button>
+          <div class="orb-row">
+            <button class="econ-btn orb" id="orbRed" title="Red orb: +12 SS damage">● RED</button>
+            <button class="econ-btn orb" id="orbBlue" title="Blue orb: +350 shields">○ BLUE</button>
+            <button class="econ-btn orb" id="orbGreen" title="Green orb: +1000 life +2 regen">◈ GREEN</button>
+          </div>
+        </div>
+        <div class="preset-row">
+          <button id="saveBuild" class="ghost-btn">SAVE BUILD</button>
+          <button id="loadBuild" class="ghost-btn">LOAD BUILD</button>
         </div>
       </div>
     </div>

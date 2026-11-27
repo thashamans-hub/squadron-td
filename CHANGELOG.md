@@ -49,6 +49,14 @@
   - Kvalitet: `npm test` med 17 headless regressionstester (alla gröna).
   - README/REQUIREMENTS/MEGA_PLAN/CHANGELOG uppdaterade.
 
+## 2026-11-27 - Squadron TD Visual Fidelity Pass
+- **Squadron TD (live)**
+  - Kartan ombyggd efter originalskarmbilderna: diamantplattor med metallram,
+    blatt rutnat (blå linjer), vägg med röda lampor, War Center med grön glod.
+  - Kommandokort i SC2-stil längst ned: 6 tornslots med nummer/kostnad samt
+    War Center-panel med Workers/Armor/Speed/Gas-rate.
+  - Chattflyttning och kompakt econ-actions så allt ryms.
+
 ## 2026-11-27 - Squadron TD Online Rules Pass
 - **Squadron TD (live)**
   - SS-orber (Rod/Blad/Grön) med exakt kostnad 80+10*antal, +4 income och

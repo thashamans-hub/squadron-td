@@ -61,6 +61,7 @@
 | FR-55 | Gas Cap formula per wave (solo + MP) | Implemented |
 | FR-56 | Three Ex starting resources (600 minerals / 15 supply) | Implemented |
 | FR-57 | Veteran mutator (creep scaling + 50% gas) | Implemented |
+| FR-58 | SC2-style diamond floor/blue grid and War Center command card | Implemented |
 | FR-42 | Pixel-space range/aggro conversion from grid-cell data | Implemented |
 | FR-43 | Ability parity between solo and authoritative multiplayer | Implemented |
 | FR-44 | Targeting priority transmitted to the authoritative host | Implemented |

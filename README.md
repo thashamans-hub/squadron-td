@@ -38,6 +38,14 @@ The solo and online simulations now share the same rules:
 - The authoritative host guards every room tick, expires empty rooms and caps room
   count so a bad room can never crash the server.
 
+## Visual fidelity
+
+The arena is drawn from the original map screenshots: diamond metal floor plates,
+bright blue build-grid lines, a side wall with red status lights, a green-glowing
+War Center and the Security System/warp gate. The bottom command card mirrors the
+SC2 UI: six numbered tower slots above a War Center panel showing worker count,
+armor, speed and gas rate. The right panel remains the send-unit command card.
+
 ## Public website / deployment
 
 Deploy the folder to any Node host — see **DEPLOY.md** for Render, Railway, Fly.io,

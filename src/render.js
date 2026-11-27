@@ -104,21 +104,47 @@ function drawBackground(ctx,game,t){
 /* ---------------- floor ---------------- */
 function drawFloor(ctx,game){
   ctx.save();
-  const g=ctx.createLinearGradient(0,120,0,480);
-  g.addColorStop(0,'#0f1a1e'); g.addColorStop(0.5,'#162228'); g.addColorStop(1,'#0b1316');
-  ctx.fillStyle=g; ctx.fillRect(0,110,1000,390);
-  ctx.strokeStyle='#1b3c46'; ctx.lineWidth=1;
-  for(let x=-600;x<1600;x+=80){
-    ctx.beginPath(); ctx.moveTo(x,110); ctx.lineTo(x+390,500); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x,500); ctx.lineTo(x+390,110); ctx.stroke();
+  // Dark metal deck filling the arena
+  const g=ctx.createLinearGradient(0,60,0,540);
+  g.addColorStop(0,'#141b21'); g.addColorStop(0.5,'#1d262e'); g.addColorStop(1,'#0e1419');
+  ctx.fillStyle=g; ctx.fillRect(0,60,1000,480);
+
+  // Diamond plates: rotated squares with metallic trim, like the SC2 map floor
+  const step=80;
+  for(let cy=-40;cy<640;cy+=step){
+    for(let cx=-40;cx<1040;cx+=step){
+      const x=cx+((Math.round(cy/step)%2)?step/2:0);
+      ctx.beginPath();
+      ctx.moveTo(x,cy-step/2);ctx.lineTo(x+step/2,cy);ctx.lineTo(x,cy+step/2);ctx.lineTo(x-step/2,cy);
+      ctx.closePath();
+      const pg=ctx.createLinearGradient(x-step/2,cy-step/2,x+step/2,cy+step/2);
+      pg.addColorStop(0,'#2a343d');pg.addColorStop(0.5,'#1a2229');pg.addColorStop(1,'#10161b');
+      ctx.fillStyle=pg;ctx.fill();
+      ctx.strokeStyle='#46535e';ctx.lineWidth=1.4;ctx.stroke();
+      // rivets
+      ctx.fillStyle='#64727e';
+      for(const [dx,dy] of [[-step/2,0],[step/2,0],[0,-step/2],[0,step/2]]){
+        ctx.beginPath();ctx.arc(x+dx,cy+dy,1.6,0,TAU);ctx.fill();
+      }
+    }
   }
-  ctx.strokeStyle='#256b7a22'; ctx.lineWidth=2;
-  for(let x=0;x<=1000;x+=160){ ctx.beginPath();ctx.moveTo(x,110);ctx.lineTo(x,500);ctx.stroke(); }
-  for(let y=110;y<=500;y+=130){ ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1000,y);ctx.stroke(); }
-  // border lights
-  ctx.strokeStyle='#2f7d86'; ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(0,110);ctx.lineTo(1000,110);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(0,500);ctx.lineTo(1000,500);ctx.stroke();
+
+  // Bright blue build grid lines over the deck (original uses square grid overlay)
+  ctx.shadowColor='#2f7cff';ctx.shadowBlur=6;
+  ctx.strokeStyle='rgba(60,130,255,.85)';ctx.lineWidth=1.4;
+  for(let x=-600;x<1600;x+=80){
+    ctx.beginPath();ctx.moveTo(x,60);ctx.lineTo(x+540,540);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x,540);ctx.lineTo(x+540,60);ctx.stroke();
+  }
+  ctx.shadowBlur=0;
+
+  // Left wall with red accent lights
+  const wall=ctx.createLinearGradient(0,0,60,0);
+  wall.addColorStop(0,'#04080b');wall.addColorStop(1,'#1b232a');
+  ctx.fillStyle=wall;ctx.fillRect(0,60,46,480);
+  ctx.fillStyle='#ff4d4d';
+  for(let y=80;y<540;y+=38){ ctx.globalAlpha=0.5+0.5*Math.sin(game.time*2+y);ctx.fillRect(36,y,6,3); }
+  ctx.globalAlpha=1;
   ctx.restore();
 }
 
@@ -157,14 +183,14 @@ function drawBuildTiles(ctx,game){
     if(t){
       drawTower(ctx,t,game,hover);
     } else if(show){
-      ctx.globalAlpha=hover?0.95:0.4;
-      ctx.fillStyle=hover?'#1fd3a433':'#0b2a2c66';
-      ctx.fillRect(x-17,y-17,34,34);
-      ctx.strokeStyle=hover?'#3fd9b0':'#2b6c63';
+      ctx.globalAlpha=hover?0.95:0.55;
+      ctx.fillStyle=hover?'#2f7cff55':'#12335a55';
+      ctx.beginPath();ctx.moveTo(x,y-20);ctx.lineTo(x+20,y);ctx.lineTo(x,y+20);ctx.lineTo(x-20,y);ctx.closePath();ctx.fill();
+      ctx.strokeStyle=hover?'#6ab4ff':'#2f6cc0';
       ctx.lineWidth=hover?2:1;
-      ctx.strokeRect(x-17,y-17,34,34);
+      ctx.stroke();
       ctx.globalAlpha=hover?1:0.5;
-      ctx.strokeStyle=hover?'#3fd9b0':'#245155';
+      ctx.strokeStyle=hover?'#6ab4ff':'#2f6cc0';
       ctx.beginPath();ctx.moveTo(x-7,y);ctx.lineTo(x+7,y);ctx.moveTo(x,y-7);ctx.lineTo(x,y+7);ctx.stroke();
       ctx.globalAlpha=1;
     }
@@ -196,6 +222,25 @@ function drawTower(ctx,t,game,hover){
 
 /* ---------------- SS structures ---------------- */
 function drawStructures(ctx,game){
+  // War Center / refinery: green-glowing SC2-style base with orbiting workers
+  const wx=125,wy=455;
+  ctx.save();
+  const wg=ctx.createRadialGradient(wx,wy,6,wx,wy,70);
+  wg.addColorStop(0,'#2bff9a88');wg.addColorStop(1,'#00000000');
+  ctx.fillStyle=wg;ctx.beginPath();ctx.arc(wx,wy,70,0,TAU);ctx.fill();
+  ctx.translate(wx,wy);
+  ctx.fillStyle='#0c1c14';ctx.strokeStyle='#3fd9a0';ctx.lineWidth=2;
+  for(let i=0;i<3;i++){
+    const a=i/3*TAU+game.time*0.15;
+    const px=Math.cos(a)*26,py=Math.sin(a)*18;
+    ctx.beginPath();ctx.roundRect(px-13,py-16,26,28,4);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#2bff9a';ctx.fillRect(px-5,py-8,10,8);ctx.fillStyle='#0c1c14';
+  }
+  ctx.restore();
+  if((game.workers||0)>0){
+    ctx.fillStyle='#8effc0';ctx.font='12px Share Tech Mono';ctx.textAlign='center';
+    ctx.fillText('+'+Math.round((game.gasRate||game.workers*0.65)*10),wx,wy-44);
+  }
   for(const lane of [game.lanes.player,game.lanes.enemy]){
     const ss=lane.ss;
     const friendly=lane.side==='player';

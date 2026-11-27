@@ -150,7 +150,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .mp-room{display:flex;justify-content:space-between;gap:10px;padding:3px 5px;border-bottom:1px dotted #24423f;cursor:pointer}
 .mp-room:hover{background:#12302d}
 .mp-room b{color:var(--teal)}
-.chat-box{position:absolute;bottom:66px;left:250px;width:300px;height:190px;background:#061215ee;
+.chat-box{position:absolute;bottom:190px;left:10px;width:300px;height:170px;background:#061215ee;
   border:1px solid var(--line2);display:flex;flex-direction:column;pointer-events:auto;z-index:20}
 .chat-box.collapsed{height:28px}
 .chat-box.collapsed .chat-log,.chat-box.collapsed #chatInput{display:none}
@@ -201,6 +201,34 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 #statsTable{max-height:180px;overflow-y:auto;margin-top:10px;font-family:'Share Tech Mono',monospace;font-size:11px}
 #statsTable .sr{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:2px 4px;border-bottom:1px dotted #24423f;text-align:right}
 #statsTable .sr span:first-child{text-align:left;color:var(--teal)}
+
+/* ---- SC2-style command card ---- */
+.command-card{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;width:min(880px,72vw);
+  height:172px;background:linear-gradient(#10161c,#071014);border:1px solid #2b5f9e;
+  border-top:3px solid #4a9be8;box-shadow:0 -4px 24px #000c,inset 0 0 30px #12335555;
+  display:flex;flex-direction:column;pointer-events:auto;z-index:15}
+.cc-slots{display:flex;gap:3px;padding:4px 6px;border-bottom:1px solid #244b7a;background:#0b1119}
+.tbtn{flex:1;min-width:0;height:48px;background:linear-gradient(#182733,#0c151d);border:1px solid #2b5f9e;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:1px;position:relative}
+.tbtn .ti{font-size:16px}.tbtn .tn{font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.1}
+.tbtn .td{display:none}
+.tbtn .cost{position:absolute;bottom:1px;right:2px;font-size:8px;color:var(--gold)}
+.tier-num{position:absolute;top:0;left:3px;font-size:9px;color:#7fd0ff}
+.cc-info{display:flex;gap:10px;padding:6px 9px;flex:1;overflow:hidden}
+.cc-portrait{width:62px;flex:0 0 62px;background:radial-gradient(circle at 50% 45%,#2bff9a,#07551f 60%,#031509);
+  border:2px solid #1e5cff;display:flex;align-items:center;justify-content:center;font-size:34px;color:#8effc0;
+  box-shadow:0 0 18px #1fd3a455}
+.cc-details{flex:1;min-width:0}
+.cc-name{font-size:13px;color:#7fd0ff;letter-spacing:.12em}
+.cc-name span{color:var(--muted);font-size:10px;letter-spacing:0}
+.cc-bar{height:8px;background:#06131d;border:1px solid #1c4a72;margin:4px 0}
+.cc-bar i{display:block;width:72%;height:100%;background:linear-gradient(90deg,#1e5cff,#5aa9ff)}
+.cc-stats{display:flex;gap:14px;font-size:10px;color:var(--muted);flex-wrap:wrap}
+.cc-stats b{color:#b6f7c8;font-family:'Share Tech Mono',monospace}
+.cc-actions{width:250px;flex:0 0 250px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:2px;align-content:start;padding-right:2px}
+.cc-actions .econ-btn{font-size:9px;padding:2px 4px;line-height:1.15}
+.cc-actions .orb-row{grid-column:1/-1}
+.preset-row{display:none}
 .ss-bars{position:absolute;top:58px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;
   background:#061013bb;border:1px solid var(--line);padding:5px 12px}
 .ss-bar{width:230px;font-size:10px;letter-spacing:.1em;color:var(--muted)}
