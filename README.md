@@ -38,6 +38,13 @@ The solo and online simulations now share the same rules:
 - The authoritative host guards every room tick, expires empty rooms and caps room
   count so a bad room can never crash the server.
 
+## 4v4 Double-H Arena
+
+`/double-h.html` is an exact standalone reconstruction of the supplied 8-player
+Double-H implementation: 2600×1500 world, four West and four East H-shaped lanes,
+camera drag/minimap panning, 6×8 tile grids, AI allies/opponents, team Security
+Systems and the SC2 bottom War Center dock. Linked from the main lobby.
+
 ## Visual fidelity
 
 The build grid uses the exact isometric 2.5D projection from the original:

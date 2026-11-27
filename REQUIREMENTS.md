@@ -65,6 +65,7 @@
 | FR-59 | Original listing screenshots as select/arena/command-card backdrop | Implemented |
 | FR-60 | Exact isometric 8×10 grid projection and inverse mouse mapping | Implemented |
 | FR-61 | SC2-style 46px header / 256px sidebars / stage HUD | Implemented |
+| FR-62 | Standalone 8-player Double-H arena view | Implemented |
 | FR-42 | Pixel-space range/aggro conversion from grid-cell data | Implemented |
 | FR-43 | Ability parity between solo and authoritative multiplayer | Implemented |
 | FR-44 | Targeting priority transmitted to the authoritative host | Implemented |

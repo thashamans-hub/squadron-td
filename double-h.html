@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SQUADRON TD v13.6 | 4v4 DOUBLE-H ARENA</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#05080b;--panel:#0b1115;--card:#0e161b;--hover:#132028;--b-dim:#16242c;--b-hi:#1e3744;
+    --cyan:#00f0ff;--gold:#f5a623;--green:#10b981;--g-btn:#145c48;--purple:#a855f7;--red:#ef4444;
+    --txt:#e2e8f0;--muted:#64748b}
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none;font-family:'Rajdhani',sans-serif}
+  body{background:var(--bg);color:var(--txt);width:100vw;height:100vh;overflow:hidden;display:grid;grid-template-rows:46px 1fr}
+  .mono{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+  header{background:#090e12;border-bottom:1px solid var(--b-dim);display:flex;align-items:center;justify-content:space-between;padding:0 14px;z-index:10}
+  .top-g{display:flex;align-items:center;gap:12px}
+  .brand{font-weight:700;font-size:16px;letter-spacing:1.5px;color:var(--cyan);text-shadow:0 0 10px rgba(0,240,255,.35)}
+  .div-v{width:1px;height:22px;background:var(--b-dim)}
+  .lbl-t{font-size:10px;font-weight:700;letter-spacing:1px;color:var(--muted)}
+  .w-num,.p-num{font-size:20px;font-weight:800;color:#fff}.p-num{color:var(--cyan)}
+  .top-res{display:flex;align-items:center;gap:22px}
+  .res-item{display:flex;align-items:center;gap:7px}
+  .dot{width:11px;height:11px;border-radius:50%}
+  .r-val{font-size:16px;font-weight:700;color:#fff;line-height:1}
+  .r-lbl{font-size:9px;letter-spacing:1px;color:var(--muted);font-weight:700}
+  .pill{background:#0d161c;border:1px solid var(--b-hi);color:var(--txt);height:28px;padding:0 10px;border-radius:4px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .pill:hover{border-color:var(--cyan)}
+  .top-start{background:var(--g-btn);border:1px solid #229978;color:#fff;height:30px;padding:0 14px;border-radius:4px;font-size:12px;font-weight:800;letter-spacing:1px;cursor:pointer;box-shadow:0 0 12px rgba(16,185,129,.35)}
+  .top-start:hover{background:#1a755c}
+  .ico-btn{width:28px;height:28px;background:#0d161c;border:1px solid var(--b-dim);color:#94a3b8;border-radius:4px;cursor:pointer;display:grid;place-items:center;font-size:12px}
+  .ico-btn:hover{border-color:var(--cyan);color:var(--cyan)}
+  main{display:grid;grid-template-columns:248px 1fr 248px;height:calc(100vh - 46px);overflow:hidden}
+  aside{background:var(--panel);border-right:1px solid var(--b-dim);display:flex;flex-direction:column;justify-content:space-between;padding:9px;overflow-y:auto}
+  aside.r-panel{border-right:none;border-left:1px solid var(--b-dim)}
+  .sec-h{display:flex;align-items:baseline;gap:6px;margin-bottom:5px;padding-bottom:3px;border-bottom:1px solid var(--b-dim)}
+  .sec-t{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--cyan)}
+  .sec-s{font-size:10px;color:var(--muted)}
+  .c-list{display:flex;flex-direction:column;gap:4px}
+  .u-card{background:var(--card);border:1px solid var(--b-dim);border-radius:4px;padding:5px 8px;display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;cursor:pointer;position:relative}
+  .u-card:hover{background:var(--hover);border-color:var(--b-hi)}
+  .u-card.sel{border-color:var(--cyan);background:rgba(0,240,255,.09)}
+  .u-card.dis{opacity:.45}
+  .u-ico{width:22px;height:22px;display:grid;place-items:center;border:1px solid #1e2f38;border-radius:3px;background:#091014;font-size:13px}
+  .u-name{font-size:13px;font-weight:700;color:#f1f5f9}
+  .u-stat{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+  .u-type{font-size:10px;color:#7dd3fc;display:block;line-height:1}
+  .u-cost{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--gold)}
+  .hk{position:absolute;top:2px;right:4px;font-size:8px;color:var(--muted);font-family:'JetBrains Mono'}
+  .e-btn{background:var(--card);border:1px solid var(--b-dim);border-radius:4px;padding:5px 8px;text-align:left;cursor:pointer;margin-bottom:4px;width:100%;color:var(--txt)}
+  .e-btn:hover{background:var(--hover);border-color:var(--b-hi)}
+  .e-top{display:flex;justify-content:space-between;font-size:11px;font-weight:700}
+  .e-sub{font-size:10px;color:var(--muted)}
+  .ss-box{background:#091014;border:1px solid var(--b-dim);border-radius:4px;padding:6px;margin-top:6px}
+  .ss-main{width:100%;background:#101b22;border:1px solid var(--b-hi);border-radius:3px;padding:5px 7px;text-align:left;cursor:pointer;margin-bottom:4px;color:#fff;font-size:11px}
+  .ss-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  .ss-mini{background:#0d161b;border:1px solid var(--b-dim);border-radius:3px;padding:4px 2px;font-size:9px;font-weight:700;color:#cbd5e1;cursor:pointer;text-align:center}
+  .stage{position:relative;background:#04070a;overflow:hidden}
+  .hp-bar-wrap{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:min(640px,90%);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;z-index:5;pointer-events:none;background:rgba(7,11,14,.75);padding:6px 12px;border-radius:4px;border:1px solid var(--b-dim)}
+  .hp-h{display:flex;justify-content:space-between;font-size:10px;font-weight:700;margin-bottom:3px}
+  .hp-trk{height:6px;background:#16222a;border-radius:2px;overflow:hidden}
+  .hp-p,.hp-e{height:100%;background:var(--green);box-shadow:0 0 8px rgba(16,185,129,.6);transition:width .2s}
+  .hp-e{background:var(--red);box-shadow:0 0 8px rgba(239,68,68,.6)}
+  canvas#gameCanvas{width:100%;height:100%;display:block;cursor:grab}
+  canvas#gameCanvas:active{cursor:grabbing}
+  .sc2-bottom-hud{position:absolute;bottom:10px;left:10px;right:10px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;pointer-events:none;z-index:6}
+  .sc2-minimap-wrap{pointer-events:auto;width:230px;height:136px;background:rgba(7,12,16,.95);border:1px solid var(--b-hi);border-radius:5px;padding:4px;box-shadow:0 0 20px rgba(0,0,0,.85);display:flex;flex-direction:column}
+  .mm-label{font-size:9px;font-weight:800;letter-spacing:1px;color:var(--cyan);padding:0 4px 2px;display:flex;justify-content:space-between}
+  canvas#miniCanvas{width:100%;flex:1;display:block;cursor:pointer;background:#030608;border-radius:3px}
+  .war-dock{pointer-events:auto;flex:1;max-width:660px;background:linear-gradient(180deg,rgba(13,22,28,.95),rgba(8,13,17,.98));border:1px solid var(--b-hi);border-radius:6px;padding:8px 12px;display:grid;grid-template-columns:64px 1fr 170px;gap:10px;align-items:center;box-shadow:0 0 25px rgba(0,0,0,.85)}
+  .dock-port{height:58px;background:#070d11;border:1px solid var(--cyan);border-radius:4px;display:grid;place-items:center;font-size:26px;color:var(--cyan)}
+  .dock-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:5px}
+  .dock-slot{background:#0c1419;border:1px solid var(--b-dim);border-radius:3px;padding:3px;text-align:center;cursor:pointer;font-size:10px}
+  .dock-slot:hover,.dock-slot.sel{border-color:var(--cyan);background:rgba(0,240,255,.12)}
+  .p-foot{font-size:9px;letter-spacing:1px;color:#475569;font-weight:700;padding-top:5px;border-top:1px solid var(--b-dim);display:flex;justify-content:space-between}
+  .i-tags{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:5px}
+  .i-tag{background:#0d161b;border:1px solid var(--b-dim);border-radius:3px;padding:3px 6px;font-size:10px;color:#cbd5e1}
+  .i-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:6px}
+  .i-st{background:#091014;border:1px solid var(--b-dim);border-radius:3px;padding:4px;text-align:center;font-size:10px;font-family:'JetBrains Mono'}
+  .calc-btn{width:100%;background:#0e181e;border:1px solid var(--b-hi);color:var(--cyan);font-size:11px;font-weight:700;padding:6px;border-radius:4px;cursor:pointer;margin-top:6px}
+  .modal-bg{position:fixed;inset:0;background:rgba(3,6,8,.82);display:none;place-items:center;z-index:50}
+  .modal-bg.open{display:grid}
+  .modal-c{background:#0b1217;border:1px solid var(--cyan);border-radius:6px;width:min(520px,92vw);padding:18px}
+  table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+  th,td{padding:6px 8px;border-bottom:1px solid var(--b-dim);text-align:left}
+  th{color:var(--cyan);font-size:10px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top-g">
+    <div class="brand">SQUADRON TD 4v4</div><div class="div-v"></div>
+    <div style="display:flex;align-items:baseline;gap:6px"><span class="lbl-t">WAVE</span><span class="w-num mono" id="uiWaveNum">1</span><span style="font-size:13px;color:#94a3b8;font-weight:600" id="uiWaveName">Zergling</span></div>
+    <div class="div-v"></div>
+    <div style="display:flex;align-items:baseline;gap:6px"><span class="lbl-t" id="uiPhaseLabel">BUILD PHASE</span><span class="p-num mono" id="uiTimer">22</span></div>
+    <button id="btnTopStart" class="top-start">▶ START WAVE</button>
+  </div>
+  <div class="top-res">
+    <div class="res-item"><span class="dot" style="background:#f5a623"></span><span class="r-val mono" id="uiMinerals">300</span><span class="r-lbl">MINERALS</span></div>
+    <div class="res-item"><span class="dot" style="background:#10b981"></span><span class="r-val mono" id="uiGas">0</span><span class="r-lbl">GAS</span></div>
+    <div class="res-item"><span class="dot" style="background:#a855f7"></span><span class="r-val mono" id="uiIncome">0</span><span class="r-lbl">INCOME</span></div>
+    <div class="res-item"><span class="dot" style="background:#7dd3fc"></span><span class="r-val mono" id="uiSupply">0/10</span><span class="r-lbl">SUPPLY</span></div>
+  </div>
+  <div class="top-g">
+    <button class="pill" id="btnCenterCam">⌂ MY LANE</button>
+    <button class="pill" id="btnTargetMode">● <span id="uiTargetMode">CLOSEST</span></button>
+    <button class="pill" id="btnSpeed">1x</button>
+    <button class="ico-btn" id="btnLight">💡</button>
+    <button class="ico-btn" id="btnCoach">C</button>
+    <button class="ico-btn" id="btnHelp">?</button>
+  </div>
+</header>
+<main>
+  <aside>
+    <div>
+      <div class="sec-h"><span class="sec-t">BUILD</span><span class="sec-s">ghost defense</span></div>
+      <div class="c-list" id="towerList"></div>
+      <div class="sec-h" style="margin-top:10px"><span class="sec-t">ECONOMY</span></div>
+      <button class="e-btn" id="btnWorker"><div class="e-top"><span>[W] WORKER</span><span id="uiWorkerCost">20m</span></div><div class="e-sub" id="uiWorkerSub">0 workers 0.0 gas/sec next +5m</div></button>
+      <button class="e-btn" id="btnGasFlow"><div class="e-top"><span>[G] GAS FLOW</span><span id="uiFlowCost">45m</span></div><div class="e-sub" id="uiFlowSub">level 0 +30% per level</div></button>
+      <button class="e-btn" id="btnWorkerSpeed"><div class="e-top"><span>[S] WORKER SPEED</span><span id="uiSpeedCost">60m</span></div><div class="e-sub" id="uiSpeedSub">level 0 +20% per level</div></button>
+      <button class="e-btn" id="btnSupply"><div class="e-top"><span>[A] SUPPLY +3</span><span id="uiSupplyCost">70m</span></div><div class="e-sub" id="uiSupplySub">0/10 used</div></button>
+    </div>
+    <div class="ss-box">
+      <button class="ss-main" id="btnSSUpgrade">TEAM SECURITY SYSTEM — 120g +600 Team HP +4 income</button>
+      <div class="ss-grid">
+        <button class="ss-mini" id="btnSSReg">● REG 30g</button>
+        <button class="ss-mini" id="btnSSBlue">● BLUE 90g</button>
+        <button class="ss-mini" id="btnSSGreen">● GREEN 80g</button>
+      </div>
+      <div class="p-foot"><span>DOUBLE-H SPACE ARENA</span><span>4v4</span></div>
+    </div>
+  </aside>
+
+  <section class="stage">
+    <div class="hp-bar-wrap">
+      <div><div class="hp-h"><span>WEST TEAM SS (4 PLAYERS)</span><span id="uiPlayerHPText">3000/3000</span></div><div class="hp-trk"><div class="hp-p" id="uiPlayerHPBar" style="width:100%"></div></div></div>
+      <span class="lbl-t">VS</span>
+      <div><div class="hp-h"><span>EAST TEAM SS (4 PLAYERS)</span><span id="uiEnemyHPText">3000/3000</span></div><div class="hp-trk"><div class="hp-e" id="uiEnemyHPBar" style="width:100%"></div></div></div>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+    <div class="sc2-bottom-hud">
+      <div class="sc2-minimap-wrap">
+        <div class="mm-label"><span>DOUBLE-H MAP (8 PLAYERS)</span><span>CLICK TO PAN</span></div>
+        <canvas id="miniCanvas"></canvas>
+      </div>
+      <div class="war-dock">
+        <div class="dock-port" id="dockPortrait">◈</div>
+        <div><div class="sec-s" id="dockTitle">WAR CENTER — P1 (YOUR LANE)</div><div style="font-size:10px;color:var(--muted);margin-top:4px">Drag map or click minimap</div><div class="dock-grid" id="dockQuickGrid"></div></div>
+        <div id="dockActions" class="sec-s">Click a tower (1-6), then click a tile in your lane (Top-Left of West H).</div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="r-panel">
+    <div>
+      <div class="sec-h"><span class="sec-t">SEND UNITS</span><span class="sec-s">- spend gas</span></div>
+      <div class="c-list" id="sendList"></div>
+      <div class="sec-h" style="margin-top:10px"><span class="sec-t">TEAM STATUS (4v4)</span></div>
+      <div id="teamRoster" class="sec-s"></div>
+    </div>
+    <div>
+      <div class="sec-h"><span class="sec-t">WAVE INTEL</span></div>
+      <div class="i-tags"><span class="i-tag" id="uiWaveDmgType">Piercing damage</span><span class="i-tag" id="uiWaveArmor">Light armor</span></div>
+      <div class="i-stats"><div class="i-st" id="uiWaveCount">10 creeps</div><div class="i-st" id="uiWaveCreepHP">75 HP each</div><div class="i-st" id="uiWaveDR">DR 5%</div></div>
+      <button class="calc-btn" id="btnTowerCalc">TOWER CALC</button>
+      <div class="p-foot"><span>SQUADRON TD v13.6</span><span>8-PLAYER H-MAP</span></div>
+    </div>
+  </aside>
+</main>
+
+<div id="modalBackdrop" class="modal-bg">
+  <div class="modal-c">
+    <h2 id="modalTitle">INFO</h2>
+    <div id="modalBody"></div>
+    <div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px"><button id="btnCloseModal" class="pill">✕ CLOSE</button></div>
+  </div>
+</div>
+
+<script type="module" src="double-h.js"></script>
+</body>
+</html>

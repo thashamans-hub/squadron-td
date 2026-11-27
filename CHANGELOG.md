@@ -49,6 +49,13 @@
   - Kvalitet: `npm test` med 17 headless regressionstester (alla gröna).
   - README/REQUIREMENTS/MEGA_PLAN/CHANGELOG uppdaterade.
 
+## 2026-11-27 - 4v4 Double-H Arena
+- **Squadron TD (live)**
+  - Ny exakt separat vy `double-h.html` / `double-h.js` med anvandarens
+    8-spelare Double-H-topologi (2600x1500), kamera-drag, minimap-pan,
+    6x8-rutnat per spelare, 7 AI-spelare och team-SS.
+  - Lanken fran huvudlobbyn och Dockerfile uppdaterad.
+
 ## 2026-11-27 - Isometric Grid & SC2 HUD Pass
 - **Squadron TD (live)**
   - Exakt isometrisk 2.5D-projektion fran anvandaren: origin 0.48/0.44,
