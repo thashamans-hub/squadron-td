@@ -9,6 +9,12 @@ const stars=Array.from({length:140},()=>({
   x:Math.random()*1000,y:Math.random()*600,r:Math.random()*1.1+.2,a:Math.random()*0.5+0.15
 }));
 
+/* Original screenshots used as the arena backdrop; game entities render on top. */
+const arenaImg=typeof Image!=='undefined'?new Image():null;
+if(arenaImg) arenaImg.src='assets/arena.jpg';
+const combatImg=typeof Image!=='undefined'?new Image():null;
+if(combatImg) combatImg.src='assets/combat.jpg';
+
 /* particles + screen shake (visual juice) */
 const particles=[];
 const lastHp=new WeakMap();
@@ -69,7 +75,7 @@ export function render(canvas,game){
   const t=worldTransform(ctx,w,h);
   updateParticles();
   drawBackground(ctx,game,t);
-  drawFloor(ctx,game);
+  if(!arenaImg||!arenaImg.complete||!arenaImg.naturalWidth) drawFloor(ctx,game);
   drawLane(ctx,game);
   drawBuildTiles(ctx,game);
   drawStructures(ctx,game);
@@ -85,6 +91,13 @@ function drawBackground(ctx,game,t){
   ctx.save();
   const d=ctx.__dpr||1;
   ctx.setTransform(d*t.s,0,0,d*t.s,d*t.ox,d*t.oy);
+  if(arenaImg&&arenaImg.complete&&arenaImg.naturalWidth){
+    ctx.globalAlpha=game.currentPhase==='CombatPhase'?0.92:0.85;
+    ctx.drawImage(arenaImg,0,0,1000,600);
+    ctx.globalAlpha=1;
+    ctx.fillStyle='#03070b33';ctx.fillRect(0,0,1000,600);
+    return;
+  }
   const g=ctx.createLinearGradient(0,0,0,600);
   g.addColorStop(0,'#030a10'); g.addColorStop(0.5,'#071a1c'); g.addColorStop(1,'#03080c');
   ctx.fillStyle=g; ctx.fillRect(-100,-100,1200,800);

@@ -16,14 +16,9 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 
 /* ================= SELECT SCREEN ================= */
 .screen{position:absolute;inset:0;z-index:40}
-.select-stars{position:absolute;inset:0;background:
-  radial-gradient(1px 1px at 12% 22%,#fff9 99%,transparent),radial-gradient(1px 1px at 78% 14%,#fff8 99%,transparent),
-  radial-gradient(2px 2px at 35% 62%,#fff7 99%,transparent),radial-gradient(1px 1px at 62% 38%,#fff9 99%,transparent),
-  radial-gradient(1px 1px at 90% 70%,#fff6 99%,transparent),radial-gradient(1px 1px at 22% 84%,#fff7 99%,transparent),
-  radial-gradient(ellipse at 50% 120%,#0d3830 0%,#061419 45%,#03070b 100%)}
-.planet{position:absolute;right:-9vw;bottom:-42vw;width:78vw;height:78vw;border-radius:50%;
-  background:radial-gradient(circle at 32% 28%,#5b6e56 0%,#3a4a3a 26%,#223027 50%,#101a15 74%,#050a08 100%);
-  box-shadow:inset -40px -20px 90px #000c,0 0 80px #0b2d2577;opacity:.85}
+.select-stars{position:absolute;inset:0;
+  background:linear-gradient(#03070b99,#03070bbb),url('assets/select.jpg') center/cover no-repeat}
+.planet{display:none}
 .select-wrap{position:relative;z-index:2;max-width:1360px;margin:0 auto;padding:2.2vh 3vw;height:100%;
   display:flex;flex-direction:column}
 .select-title{font-size:clamp(24px,3vw,44px);font-weight:700;letter-spacing:.16em;color:#eafff9;
@@ -204,8 +199,9 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 
 /* ---- SC2-style command card ---- */
 .command-card{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;width:min(880px,72vw);
-  height:172px;background:linear-gradient(#10161c,#071014);border:1px solid #2b5f9e;
-  border-top:3px solid #4a9be8;box-shadow:0 -4px 24px #000c,inset 0 0 30px #12335555;
+  height:172px;background:linear-gradient(#08111acc,#04090dee),url('assets/warcenter.jpg') center top/cover no-repeat;
+  border:1px solid #2b5f9e;border-top:3px solid #4a9be8;
+  box-shadow:0 -4px 24px #000c,inset 0 0 30px #12335555;
   display:flex;flex-direction:column;pointer-events:auto;z-index:15}
 .cc-slots{display:flex;gap:3px;padding:4px 6px;border-bottom:1px solid #244b7a;background:#0b1119}
 .tbtn{flex:1;min-width:0;height:48px;background:linear-gradient(#182733,#0c151d);border:1px solid #2b5f9e;

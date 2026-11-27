@@ -204,8 +204,10 @@ From the Security System and mode-selection wiki pages:
 - **Veteran** — mutator with stronger creeps and +50 % refinery gas.
 - The Security System auto-attacks nearby leaked creeps and regenerates from green orbs.
 
-This is an independent tribute implementation with original vector visuals — it does
-not include or redistribute Blizzard or community map art assets. The map archive
+For maximum visual fidelity, the selection screen, arena floor and command card use
+the **public map-listing screenshots from sc2arcade.com** as backdrops, with our own
+game entities and UI layered on top. These are community-published screenshots of the
+arcade map, not extracted Blizzard model/texture files. The map archive
 itself (`SquadTD.SC2Map`, ~8.2 MB) is not downloadable without a signed-in Battle.net
 account.
 

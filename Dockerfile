@@ -2,6 +2,7 @@ FROM node:20-alpine
 WORKDIR /app
 COPY package.json server.js ./
 COPY src ./src
+COPY assets ./assets
 COPY index.html styles.css ./
 ENV PORT=3000 HOST=0.0.0.0
 EXPOSE 3000

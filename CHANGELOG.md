@@ -49,6 +49,12 @@
   - Kvalitet: `npm test` med 17 headless regressionstester (alla gröna).
   - README/REQUIREMENTS/MEGA_PLAN/CHANGELOG uppdaterade.
 
+## 2026-11-27 - Squadron TD Original Screenshots Pass
+- **Squadron TD (live)**
+  - Select-skarm, kartgolv och kommandokort anvander nu de publika originalskarmbilderna
+    fran sc2arcade.com som bakgrund, med spelets enheter och UI ovanpa.
+  - Dockerfile och zip inkluderar assets/.
+
 ## 2026-11-27 - Squadron TD Visual Fidelity Pass
 - **Squadron TD (live)**
   - Kartan ombyggd efter originalskarmbilderna: diamantplattor med metallram,

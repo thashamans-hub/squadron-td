@@ -257,6 +257,7 @@ export const BUILDERS = [
       dmg:[24,32],upDmg:[58,72],as:1,range:4,cost:70,upCost:130,
       ability:ab('Holy Nova','Area damage around target.','splash',0.4,0,0,4)}),
     T('Saint','Celestian',3,{glyph:'⚜',color:'#ffe27a',dmgType:'Piercing',armor:'Armored',hp:560,upHp:1150,
+      up2Name:'Fallen',up2Hp:1600,up2Dmg:[125,160],up2Cost:210,up2DmgType:'Magic',up2Armor:'Massive',
       dmg:[48,62],upDmg:[100,120],as:1.1,range:5,cost:115,upCost:170}),
     T('Vanguard','Templar',4,{glyph:'☼',color:'#ffcf5c',dmgType:'Normal',armor:'Massive',hp:950,upHp:1650,
       dmg:[85,110],upDmg:[150,185],as:1,range:1,cost:175,upCost:230,
