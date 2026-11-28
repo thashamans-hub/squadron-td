@@ -49,6 +49,14 @@
   - Kvalitet: `npm test` med 17 headless regressionstester (alla gröna).
   - README/REQUIREMENTS/MEGA_PLAN/CHANGELOG uppdaterade.
 
+## 2026-11-28 - Arena UX & Tactical Feedback
+- **Squadron TD (live)**
+  - Hover-tooltip i arenan for torn/enheter (HP, skada, rustning, typ).
+  - Flytande skadetal och lackage-spar mot West SS i Double-H-vyn.
+  - Mjuk kamera-lerp vid minimap-klick och MY LANE.
+  - BOSS RUSH-flagga i lobbyn (boss var 5:e vaga).
+  - Pill-knappar i top-baren radbryts inte.
+
 ## 2026-11-27 - UI Finetuning
 - **Squadron TD (live)**
   - Double-H-minimap renderas i rutan nere till vanster med klick-panorering

@@ -68,6 +68,10 @@
 | FR-62 | Standalone 8-player Double-H arena view | Implemented |
 | FR-63 | Main game Double-H map with isometric platforms, clean floor, camera + minimap | Implemented |
 | FR-64 | Green START WAVE button in top bar | Implemented |
+| FR-65 | Arena hover inspector for towers/units | Implemented |
+| FR-66 | Floating damage text and leak trails in Double-H view | Implemented |
+| FR-67 | Smoothed camera easing on pan/focus | Implemented |
+| FR-68 | Boss Rush flag in lobby | Implemented |
 | FR-42 | Pixel-space range/aggro conversion from grid-cell data | Implemented |
 | FR-43 | Ability parity between solo and authoritative multiplayer | Implemented |
 | FR-44 | Targeting priority transmitted to the authoritative host | Implemented |

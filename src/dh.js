@@ -25,6 +25,8 @@ export const DH = {
   }
 };
 
+DH.target={x:0,y:0};
+
 export function dhClamp(){
   DH.cam.x=Math.max(-80,Math.min(DH.world.w-canvasW()+80,DH.cam.x));
   DH.cam.y=Math.max(-80,Math.min(DH.world.h-canvasH()+80,DH.cam.y));
@@ -38,10 +40,11 @@ export function dhFocusPlayer(){
   const w=canvas?.clientWidth||_cw, h=canvas?.clientHeight||_ch;
   DH.cam.x=p.gx+(ISO_CONFIG.cols*DH.tile.w)/2-w/2;
   DH.cam.y=p.gy+(ISO_CONFIG.rows*DH.tile.h)/2-h/2;
+  DH.target={x:DH.cam.x,y:DH.cam.y};
   dhClamp();
 }
-export function dhPanTo(wx,wy){ DH.cam.x=wx-_cw/2; DH.cam.y=wy-_ch/2; dhClamp(); }
-export function dhPanBy(dx,dy){ DH.cam.x+=dx; DH.cam.y+=dy; dhClamp(); }
+export function dhPanTo(wx,wy){ DH.target={x:wx-_cw/2,y:wy-_ch/2}; dhClamp(); }
+export function dhPanBy(dx,dy){ DH.cam.x+=dx; DH.cam.y+=dy; DH.target={x:DH.cam.x,y:DH.cam.y}; dhClamp(); }
 
 /* Convert screen coords (relative to canvas) to a build cell on P1's platform. */
 export function dhScreenToCell(sx,sy){
@@ -136,6 +139,12 @@ export function renderDH(canvas,game){
   const rect=canvas.getBoundingClientRect();
   _cw=rect.width;_ch=rect.height;
   if(!DH._framed){ DH._framed=true; dhFocusPlayer(); }
+  if(DH.target){
+    DH.cam.x+=(DH.target.x-DH.cam.x)*0.16;
+    DH.cam.y+=(DH.target.y-DH.cam.y)*0.16;
+    if(Math.abs(DH.target.x-DH.cam.x)<0.5&&Math.abs(DH.target.y-DH.cam.y)<0.5) DH.cam={...DH.target};
+    dhClamp();
+  }
   if(canvas.width!==Math.round(_cw*dpr)||canvas.height!==Math.round(_ch*dpr)){
     canvas.width=Math.round(_cw*dpr);canvas.height=Math.round(_ch*dpr);
   }
@@ -182,7 +191,27 @@ export function renderDH(canvas,game){
     ctx.beginPath();ctx.arc(sx,sy,u.boss?9:6,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='#ef4444';ctx.fillRect(sx-8,sy-11,16*Math.max(0,(u.hp||1)/(u.maxHp||1)),2.5);
   });
-  // leak trails toward SS
+  // leak trails toward the West Security System
+  ctx.save();
+  ctx.setLineDash([4,4]);ctx.lineWidth=1.5;ctx.strokeStyle='rgba(239,68,68,.55)';
+  allUnits.filter(u=>u.role==='attacker').forEach(u=>{
+    const p=laneFor(u,game);
+    const prog=(1000-(u.x||500))/1000;
+    if(prog<.75) return;
+    const x=p.gx+ISO_CONFIG.cols*DH.tile.w/2, y=p.exitY;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(DH.ss.WEST.x,DH.ss.WEST.y);ctx.stroke();
+  });
+  ctx.restore();
+  // floating combat text
+  (game.lanes.player.effects||[]).forEach(e=>{
+    if(e.type==='text'){
+      const p=DH.players[0];
+      const x=p.gx+ISO_CONFIG.cols*DH.tile.w/2-DH.cam.x;
+      const y=p.gy+ISO_CONFIG.rows*DH.tile.h/2-DH.cam.y-20-(0.75-(e.time||0))*20;
+      ctx.fillStyle=e.color||'#fff';ctx.font='bold 12px "JetBrains Mono"';ctx.textAlign='center';
+      ctx.fillText(e.text,x,y);
+    }
+  });
   (game.lanes.player.effects||[]).forEach(e=>{
     if(e.type==='ring'){ctx.strokeStyle=e.color;ctx.globalAlpha=Math.max(0,e.time);ctx.beginPath();ctx.arc(DH.ss.WEST.x,DH.ss.WEST.y,e.r*2,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}
   });
@@ -197,6 +226,37 @@ DH.players.filter(p=>!p.human).forEach((p,i)=>{
     color:p.color,glyph:['◇','✕','⚔','❖','☖','☾'][k%6],upgraded:k%3===0
   }));
 });
+
+/* Hover/click hit-testing for the arena tooltip. */
+export function dhHitTest(sx,sy,game){
+  const towers=game.towers||[];
+  for(const p of DH.players){
+    const list=p.human?towers:(AI_TOWERS[p.id]||[]);
+    for(const tw of list){
+      const c=p.human?tw.col:(tw.col%ISO_CONFIG.cols), r=p.human?tw.row:(tw.row%ISO_CONFIG.rows);
+      const s=dhCellScreen(p,c,r);
+      if(Math.hypot(s.x-sx,s.y-sy)<14){
+        return {kind:'tower',x:s.x,y:s.y,
+          name:tw.name||tw.def?.name||'Tower',hp:Math.round(tw.hp||0),maxHp:tw.maxHp||tw.hp||0,
+          dmg:tw.dmg||tw.def?.dmg||null,armor:tw.armor||tw.def?.armor||'—',
+          type:tw.dmgType||tw.def?.dmgType||'—',upgraded:!!tw.upgraded};
+      }
+    }
+  }
+  const units=[...(game.lanes?.player?.units||[]),...(game.lanes?.enemy?.units||[])];
+  for(const u of units){
+    const p=laneFor(u,game);
+    const prog=u.role==='attacker'?((1000-(u.x||500))/1000):((u.x||500)/1000);
+    const x=p.gx+ISO_CONFIG.cols*DH.tile.w/2-DH.cam.x;
+    const y=p.spawnY+(p.exitY-p.spawnY)*Math.min(1,Math.max(0,prog))-DH.cam.y;
+    if(Math.hypot(x-sx,y-sy)<12){
+      return {kind:'unit',x,y,name:u.name||(u.role==='attacker'?'Creep':'Fighter'),
+        hp:Math.round(u.hp||0),maxHp:u.maxHp||0,dmg:u.dmg||null,armor:u.armor||'—',
+        type:u.dmgType||'—',boss:!!u.boss};
+    }
+  }
+  return null;
+}
 
 export function renderDHMini(canvas,game){
   const dpr=Math.min(window.devicePixelRatio||1,2);

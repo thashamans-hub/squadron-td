@@ -105,3 +105,23 @@
 - 3x-start: 600 mineral, 15 supply.
 - Veteran-lage: +20% creep-HP per 5 wave, +50% gas.
 - Verifiering: tester, browser, push, deploy, zip.
+
+---
+
+# MEGA PLAN v7 — Arena UX & Tactical Feedback
+
+## 0. Sjalvanalys
+- Kartan, kameran, minimappen med Fog of War, teamstatus och UI ar pa plats.
+- Gap: ingen hover-information om enheter i arenan, inga skadetal/lackageffekter,
+  kameran hoppar i stallet for mjuk panorerin, och Bosses-flaggan ar inte synlig i lobbyn.
+
+## 1. Atgarder
+- dhHitTest(sx,sy,game): hover/click pa torn och enheter i arenan ->
+  tooltip med namn, HP, skada, rustning, typer.
+- Render: flytande skadetal, ringar och lackage-spar langs H-bryggan.
+- Kamera: mjuk lerp mot target vid minimap-klick / MY LANE.
+- Lobby: BOSS RUSH-flagga (var 5:e vaga boss) kopplad till flag:'bosses'.
+- TEAM STATUS: allierade torn antal vaxer med vagan (4v4-kansla).
+
+## 2. Leverans
+- npm test, browser smoke, README/REQUIREMENTS/CHANGELOG, push, deploy, zip.

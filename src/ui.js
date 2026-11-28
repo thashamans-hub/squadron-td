@@ -12,7 +12,7 @@ import { Profile, ACHIEVEMENTS } from './profile.js';
 import { ReplayRecorder, Replay, downloadReplay } from './replay.js';
 import { loadCareer, saveCareer, levelOf, xpProgress, unlockLevel, isUnlocked, awardMatch } from './progression.js';
 import { screenToGrid, GRID_MASK, ISO_CONFIG } from './iso.js';
-import { DH, dhScreenToCell, dhPanTo, dhPanBy, dhFocusPlayer, dhClamp, renderDHMini } from './dh.js';
+import { DH, dhScreenToCell, dhPanTo, dhPanBy, dhFocusPlayer, dhClamp, renderDHMini, dhHitTest } from './dh.js';
 
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
@@ -842,7 +842,23 @@ export const UI={
     window.addEventListener('mouseup',()=>{dhDrag=false});
     canvas.addEventListener('mousemove',e=>{
       if(!this.game) return;
+      const r=canvas.getBoundingClientRect();
+      const sx=e.clientX-r.left, sy=e.clientY-r.top;
       if(this.game.dhEnabled&&dhDrag){ dhPanBy(-(e.clientX-dhLast.x),-(e.clientY-dhLast.y)); dhLast={x:e.clientX,y:e.clientY}; return; }
+      if(this.game.dhEnabled){
+        const hit=dhHitTest(sx,sy,this.game), tip=$('#tooltip');
+        if(hit){
+          tip.innerHTML=`<h4 style="color:var(--cyan)">${this.escape(hit.name)}</h4>`+
+            `<div class="r"><span>${hit.kind==='tower'?'TOWER':'UNIT'}</span><span>${hit.upgraded?'UPGRADED':''}</span></div>`+
+            `<div class="r"><span>HP</span><span>${hit.hp}/${hit.maxHp}</span></div>`+
+            (hit.dmg?`<div class="r"><span>Damage</span><span>${Array.isArray(hit.dmg)?hit.dmg.join('-')+'/s':hit.dmg}</span></div>`:'')+
+            `<div class="r"><span>Armor</span><span>${hit.armor}</span></div>`+
+            `<div class="r"><span>Type</span><span>${hit.type}</span></div>`;
+          tip.classList.remove('hidden');
+          tip.style.left=Math.min(window.innerWidth-280,e.clientX+14)+'px';
+          tip.style.top=Math.min(window.innerHeight-160,e.clientY+14)+'px';
+        } else tip.classList.add('hidden');
+      }
       const tile=this.tileFromEvent(e);
       this.game.hoverTile=tile;
       canvas.style.cursor=tile?'pointer':'default';
